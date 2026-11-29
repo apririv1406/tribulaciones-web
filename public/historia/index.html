@@ -19,70 +19,75 @@
 <link rel="manifest" href="/site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="LTS"><meta name="theme-color" content="#fbf6e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Tribulaciones">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/estilos.css?v=20261129-01">
+<link rel="stylesheet" href="/estilos.css?v=20261129-02">
+
 <style>
-.story-hero{background:var(--pa);border-bottom:1px solid var(--ln)}
-.story-hero .in{max-width:1160px;padding:52px 22px 34px;text-align:left}
-.story-hero .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gd);font-weight:600}
-.story-hero h1{font-size:clamp(40px,6vw,62px);line-height:1.04;color:var(--dk);margin:10px 0 14px}
-.story-hero p{max-width:760px;margin:0;color:var(--mu);font-size:16px;line-height:1.8}
-.story-wrap{max-width:1160px;margin:auto;padding:38px 22px 70px}
-.story-intro{font:italic 500 clamp(22px,3vw,28px)/1.45 "Cormorant Garamond",Georgia,serif;text-align:left;color:var(--dk);max-width:760px;margin:0 0 42px;padding-left:20px;border-left:3px solid var(--go)}
-.story-line{max-width:980px;border-left:2px solid var(--go);margin:0 auto;padding-left:clamp(22px,4vw,42px)}
-.story-item{position:relative;padding:0 0 36px}
-.story-item:last-child{padding-bottom:0}
-.story-item:before{content:"";position:absolute;left:calc(clamp(22px,4vw,42px)*-1 - 8px);top:5px;width:14px;height:14px;border-radius:50%;background:var(--go);border:3px solid var(--bg)}
-.story-year{font:700 27px "Cormorant Garamond",Georgia,serif;color:var(--gd);margin:0 0 5px}
-.story-item h2{font-size:clamp(24px,3vw,32px);color:var(--dk);margin:0 0 12px}
-.story-item p{max-width:760px;margin:0 0 12px;line-height:1.8;color:var(--tx)}
-.story-card{background:var(--pa);border:1px solid var(--ln);border-radius:20px;padding:clamp(20px,3vw,30px);margin-top:28px}
-.story-card h2{font-size:28px}
-.story-end{background:var(--dk);color:#f2ead6;text-align:center}
-.story-end .in{max-width:1100px;padding-top:clamp(42px,6vw,76px);padding-bottom:clamp(42px,6vw,76px)}
-.story-end .tag{color:var(--go)}
-.story-end h2{color:var(--go);font-size:clamp(30px,4vw,46px)}
-.story-end .statement{font:italic 600 clamp(25px,4vw,42px)/1.35 "Cormorant Garamond",Georgia,serif;max-width:900px;margin:18px auto 0}
-.story-back{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}
-@media(max-width:640px){.story-hero .in{padding-top:34px;padding-bottom:28px}.story-wrap{padding-top:30px}.story-line{margin-left:6px;padding-left:24px}.story-item:before{left:-33px}}
+.story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+.story-item{background:var(--bg);border:1px solid var(--ln);border-radius:18px;padding:24px}
+.story-year{font:700 26px "Cormorant Garamond",Georgia,serif;color:var(--gd);margin:0 0 4px}
+.story-item h2{font-size:clamp(21px,2vw,27px);margin:0 0 10px;color:var(--dk)}
+.story-item p,.story-final p,.story-closing p{font-size:15px;line-height:1.75;margin:0 0 12px;text-align:justify}
+.story-item p:last-child,.story-final p:last-child,.story-closing p:last-child{margin-bottom:0}
+.story-final{margin-top:22px;background:var(--gs);border:1px solid var(--go);border-radius:18px;padding:clamp(22px,3vw,34px)}
+.story-final .tag{color:var(--gd)}
+.story-final h2{margin:4px 0 12px}
+.story-closing{max-width:1000px}
+.story-closing h2{margin:4px 0 14px}
+.story-closing p{max-width:850px}
+.story-closing .ctas{margin-top:22px}
+@media(max-width:760px){.story-grid{grid-template-columns:1fr}.story-item{padding:20px}}
 </style>
 </head>
 <body>
 <header><nav id="nav"><a class="logo" href="/"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"></a><a class="dk" href="/">Inicio</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Conócenos <span>⌄</span></button><div class="nav-menu"><a href="/historia/">Nuestra historia</a><a href="/#hermandad">Hermandad</a><a href="/#hermanas">Hermanas</a></div></div><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Cuaresma <span>⌄</span></button><div class="nav-menu"><a href="/#cuaresma">Sábados de Romanos</a><a href="/cronicas/">Crónicas</a></div></div><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Actualidad <span>⌄</span></button><div class="nav-menu"><a href="/noticias/">Noticias</a></div></div><a class="cta" href="/zona/">Zona hermana</a><button class="hb" id="hb" aria-label="Abrir menú"><i></i><i></i><i></i></button></nav></header>
-<div id="mn"></div><script>const menuItems=[{label:"Inicio",href:"/"},{group:"Historia",items:[["Nuestra historia","/historia/"],["Hermandad","/#hermandad"]]},{label:"Cuaresma",href:"/#cuaresma"},{group:"Publicaciones",items:[["Noticias","/noticias/"],["Crónicas","/cronicas/"]]},{label:"Zona hermana",href:"/zona/"}];const menu=open=>{document.querySelector("#mn").innerHTML=open?"<div class=\\\"sc\\\" data-c=\\\"1\\\"></div><div class=\\\"mn\\\"><button class=\\\"x\\\" data-c=\\\"1\\\" aria-label=\\\"Cerrar\\\">✕</button>"+menuItems.map(x=>x.group?"<div class=\\\"mn-group\\\"><span>"+x.group+"</span>"+x.items.map(y=>"<a href=\\\""+y[1]+"\\\">"+y[0]+"</a>").join("")+"</div>":"<a class=\\\"mn-main\\\" href=\\\""+x.href+"\\\">"+x.label+"</a>").join("")+"</div>":""};document.querySelector("#hb").addEventListener("click",()=>menu(true));document.addEventListener("click",e=>{if(e.target.closest("[data-c]")||e.target.closest(".mn a"))menu(false)});document.querySelectorAll(".nav-trigger").forEach(button=>button.addEventListener("click",e=>{e.stopPropagation();const item=button.closest(".nav-drop"),open=!item.classList.contains("open");document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")});item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open))}));document.addEventListener("click",e=>{if(!e.target.closest(".nav-drop"))document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});</script>
+<div id="mn"></div>
 <main class="pw">
-<section class="story-hero"><div class="in"><div class="eyebrow">Las Tribulaciones de Sara · Puente Genil</div><h1>Nuestra historia</h1><p>Un camino compartido desde 2007, hecho de fe, amistad, convivencia y amor por nuestras tradiciones.</p></div></section>
-<div class="story-wrap">
-<p class="story-intro">«Hay historias que no se cuentan solo por los años que pasan, sino por las personas que las hacen posibles y por todo lo que siguen compartiendo».</p>
-<div class="story-line">
+<section class="hd"><div class="in"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"><div class="ht"><div class="meta">Puente Genil · Desde 2007 · Primer grupo de picoruchos de María Santísima de la Victoria</div><h1>Nuestra historia</h1><p class="lead">Un camino compartido desde 2007, hecho de fe, amistad, convivencia y amor por nuestras tradiciones.</p></div><blockquote class="vq">«Hay historias que no se cuentan solo por los años que pasan, sino por las personas que las hacen posibles y por todo lo que siguen compartiendo».<cite>Las Tribulaciones de Sara</cite></blockquote></div></section>
+<section class="sc1"><div class="in"><div class="tag">Nuestra trayectoria</div><h2>Una historia construida juntas</h2><div class="story-grid">
 <article class="story-item"><div class="story-year">2007</div><h2>El comienzo de un camino</h2><p>Tras la Estación de Penitencia de Nuestro Padre Jesús de las Penas Chiquito, en abril de 2007, un grupo de jóvenes costaleras comenzó a compartir la ilusión de crear un espacio propio. El 15 de junio, quince hermanas se reunieron para establecer las primeras normas, elegir presidenta y dar forma a aquel proyecto que empezaba a hacerse realidad.</p><p>Meses después, el 17 de noviembre, eligieron el nombre de <em>Las Tribulaciones de Sara</em>, inspirado en la figura bíblica de Sara y en su fe. Así comenzó nuestra historia.</p></article>
 <article class="story-item"><div class="story-year">2008–2011</div><h2>Primeros años y una identidad propia</h2><p>La primera Cuaresma llegó en 2008. Con ilusión, las hermanas prepararon su primera casa y comenzaron a vivir juntas las tradiciones del pueblo. Durante los primeros años el grupo estuvo vinculado a Nuestro Padre Jesús de las Penas. Más adelante inició una etapa independiente, consolidando su organización y su identidad como grupo de mujeres.</p></article>
 <article class="story-item"><div class="story-year">2012–2013</div><h2>Unidas a María Santísima de la Victoria</h2><p>En 2012, las hermanas acordaron incorporarse a la Hermandad de Nuestro Padre Jesús en la Oración del Huerto y María Santísima de la Victoria. El 21 de septiembre de ese año quedó reconocida nuestra vinculación como primer grupo filial de picoruchos de María Santísima de la Victoria. En 2013 fuimos autorizadas como hermanas de Cabildo y comenzamos a acompañar a nuestra titular en la Estación de Penitencia del Miércoles Santo.</p></article>
 <article class="story-item"><div class="story-year">2017–2018</div><h2>Diez años de historia</h2><p>Diez años después de nuestra fundación, celebramos el X aniversario de Las Tribulaciones de Sara. Fue una ocasión para recordar los comienzos, compartir lo vivido y agradecer a todas las personas que habían formado parte de nuestro camino. Entre los actos conmemorativos destacó la presentación de una revista especial en febrero de 2018.</p><div class="story-card" style="margin:18px 0 0"><div class="tag">Revista conmemorativa</div><h2>Diez años de historia compartida</h2><p>En esta revista recogimos recuerdos y momentos de aquella primera década de Las Tribulaciones de Sara.</p><a class="btn" href="https://www.calameo.com/read/00455760097bc84cdcbfc" target="_blank" rel="noopener noreferrer">Leer nuestra revista</a></div></article>
 <article class="story-item"><div class="story-year">2023</div><h2>Un regalo para nuestra titular</h2><p>En 2023 conmemoramos los diez años desde nuestra incorporación como primer grupo filial de picoruchos de María Santísima de la Victoria. Para celebrar aquella vinculación, hicimos entrega a nuestra titular de un broche conmemorativo, diseñado y realizado en los talleres de Orfebrería Raúl Cejas.</p><p>La pieza, repujada y cincelada a mano en oro y plata y enriquecida con piedras de cristal encastadas, reúne algunos de los símbolos más significativos de la Cofradía: una palma, en representación de María Santísima de la Victoria; una rama de olivo, por Nuestro Padre Jesús en la Oración del Huerto; y una «V» de Victoria chapada en plata tras el anagrama de María.</p></article>
 <article class="story-item"><div class="story-year">Octubre de 2025</div><h2>Manos que salvan</h2><p>En colaboración con nuestra hermana Alicia Cosano, organizamos el taller <em>Manos que salvan</em>, dedicado a la RCP básica y a la maniobra de desobstrucción de la vía aérea por atragantamiento en población adulta. La formación comenzó con las propias hermanas y continuó con unas jornadas dirigidas a alrededor de treinta personas vinculadas a la Semana Santa, los cuarteles y las hermandades.</p></article>
-</div>
-<div class="story-card"><div class="tag">Nuestra historia continúa</div><h2>Una nueva casa, la misma esencia</h2><p>En 2026 estrenamos nueva sede, situada en la calle San Sebastián, 27. Comienza así una nueva etapa entre nuevas paredes y en una nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa, mantener vivas nuestras tradiciones y seguir creando recuerdos.</p><p>El cambio de casa no cambia lo que somos ni aquello que nos une. Nuestra historia no está escrita en las paredes, sino en las personas que la construyen cada día.</p></div>
-</div>
-<section class="story-end"><div class="in"><div class="tag">Las Tribulaciones de Sara</div><h2>El cuartel somos nosotras</h2><p class="statement">Nuevas paredes, nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa. El cuartel lo conformamos cada una de nosotras. Aunque hayamos cambiado de casa, el cuartel siempre seremos NOSOTRAS.</p><div class="story-back"><a class="btn" href="/">Volver al inicio</a><a class="btn o" href="/#hermandad">Nuestra Hermandad</a></div></div></section>
+</div><div class="story-final"><div class="tag">Nuestra historia continúa</div><h2>Una nueva casa, la misma esencia</h2><p>En 2026 estrenamos nueva sede, situada en la calle San Sebastián, 27. Comienza así una nueva etapa entre nuevas paredes y en una nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa, mantener vivas nuestras tradiciones y seguir creando recuerdos.</p><p>El cambio de casa no cambia lo que somos ni aquello que nos une. Nuestra historia no está escrita en las paredes, sino en las personas que la construyen cada día.</p></div></div></section>
+<section class="dkb"><div class="in story-closing"><div class="tag">Las Tribulaciones de Sara</div><h2>El cuartel lo conformamos nosotras</h2><p>En 2026 estrenamos nueva sede, situada en la calle San Sebastián, 27. Comienza así una nueva etapa entre nuevas paredes y en una nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa, mantener vivas nuestras tradiciones y seguir creando recuerdos.</p><p>Nuestra historia no está escrita en las paredes, sino en las personas que la construyen cada día.</p><div class="ctas"><a class="btn" href="/">Volver al inicio</a><a class="btn o" href="/#hermandad">Nuestra Hermandad</a></div></div></section>
+<footer class="dkb ft">
+  <div class="in">
+    <div style="display:flex;align-items:center;gap:16px">
+      <img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara">
+      <div>
+        <b style="font:700 24px 'Cormorant Garamond',Georgia,serif;color:#e8c23a">
+          Las Tribulaciones de Sara
+        </b>
+        <br>
+        <span style="opacity:.75;font-size:14px">Puente Genil · Desde 2007</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <a href="https://www.google.com/maps/search/?api=1&query=Calle+San+Sebasti%C3%A1n%2C+27%2C+14500+Puente+Genil%2C+C%C3%B3rdoba"
+         target="_blank" rel="noopener"
+         style="color:#f2ead6;text-decoration:none">
+        Calle San Sebastián, 27
+        <br>
+        14500 Puente Genil, Córdoba
+        <span style="color:#e8c23a"> · Cómo llegar</span>
+      </a>
+
+      <a href="https://www.instagram.com/tribulacionesdesara/"
+         target="_blank" rel="noopener"
+         style="color:#e8c23a;text-decoration:none;font-weight:600">
+        Instagram · @tribulacionesdesara
+      </a>
+
+      <a href="https://lastribulacionesdesara.blogspot.com/"
+         target="_blank" rel="noopener"
+         style="color:#f2ead6;text-decoration:none;font-weight:600">
+        Archivo histórico · Blog
+      </a>
+    </div>
+  </div>
+</footer>
 </main>
-<script>
-const hb=document.getElementById('hb'),mn=document.getElementById('mn');
-const menuItems=[
- {label:'Inicio',href:'/'},
- {group:'Conócenos',items:[['Nuestra historia','/historia/'],['Hermandad','/#hermandad'],['Hermanas','/#hermanas']]},
- {group:'Cuaresma',items:[['Sábados de Romanos','/#cuaresma'],['Crónicas','/cronicas/']]},
- {group:'Actualidad',items:[['Noticias','/noticias/']]},
- {label:'Zona hermana',href:'/zona/'}
-];
-function menu(abrir){mn.innerHTML=abrir?'<div class="sc" data-c="1"></div><div class="mn"><button class="x" data-c="1" aria-label="Cerrar">✕</button>'+menuItems.map(x=>x.group?'<div class="mn-group"><span>'+x.group+'</span>'+x.items.map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</div>':'<a class="mn-main" href="'+x.href+'">'+x.label+'</a>').join('')+'</div>':'';}
-hb.addEventListener('click',()=>menu(true));
-document.addEventListener('click',e=>{if(e.target.closest('[data-c]')||e.target.closest('.mn a'))menu(false);});
-document.querySelectorAll('.nav-trigger').forEach(button=>button.addEventListener('click',e=>{
- e.stopPropagation();const item=button.closest('.nav-drop'),open=!item.classList.contains('open');
- document.querySelectorAll('.nav-drop.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nav-trigger')?.setAttribute('aria-expanded','false');});
- item.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));
-}));
-document.addEventListener('click',e=>{if(!e.target.closest('.nav-drop'))document.querySelectorAll('.nav-drop.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nav-trigger')?.setAttribute('aria-expanded','false');});});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nav-drop.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nav-trigger')?.setAttribute('aria-expanded','false');});});
-</script>
 <script src="/sw-register.js?v=20261113-02" defer></script></body></html>
