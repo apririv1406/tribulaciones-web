@@ -41,15 +41,15 @@ fetch('/api/public').then(r => r.json()).then(d => {
   const publicaciones = (d.noticias || []).filter(n => n.tipo !== 'cronica').slice(0, 3);
   $('#noticias-l').innerHTML = publicaciones.length
     ? publicaciones.map(n => `<article class="home-news-card">
-        <a class="home-news-photo" href="/${n.tipo==='cronica'?'cronicas':'noticias'}/${n.id}/" aria-label="Leer ${esc(n.titulo)}">
-          ${n.imagen ? `<img src="/media/${n.imagen}" alt="" loading="lazy">` : `<span class="home-news-placeholder">${n.tipo==='cronica'?'Crónica de Cuaresma':'Actualidad del cuartel'}</span>`}
+        <a class="home-news-photo" href="/${n.tipo==='cronica'?'cronicas':'noticias'}/${encodeURIComponent(n.slug||n.id)}/" aria-label="Leer ${esc(n.titulo)}">
+          ${n.imagen ? `<img src="/media/${n.imagen}" alt="${esc(n.alt || 'Foto de la noticia «'+n.titulo+'» de Las Tribulaciones de Sara')}" loading="lazy">` : `<span class="home-news-placeholder">${n.tipo==='cronica'?'Crónica de Cuaresma':'Actualidad del cuartel'}</span>`}
         </a>
         <div class="home-news-body">
           <small class="home-news-meta">${n.tipo==='cronica'?'CRÓNICA':'NOTICIA'} <span>·</span> ${esc(fecha(n.fecha))}</small>
           <h3>${esc(n.titulo)}</h3>
           <p>${esc(String(n.texto || '').replace(/\s+/g,' ').trim().slice(0,165))}${String(n.texto || '').trim().length>165?'…':''}</p>
           <div class="home-news-actions">
-            <a class="home-news-read" href="/${n.tipo==='cronica'?'cronicas':'noticias'}/${n.id}/">Leer ${n.tipo==='cronica'?'crónica':'noticia'}</a>
+            <a class="home-news-read" href="/${n.tipo==='cronica'?'cronicas':'noticias'}/${encodeURIComponent(n.slug||n.id)}/">Leer ${n.tipo==='cronica'?'crónica':'noticia'}</a>
             ${n.url ? `<a class="home-news-original" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">Ver publicación original ↗</a>` : ''}
           </div>
         </div>
@@ -65,20 +65,20 @@ fetch('/api/cronicas').then(r => {
 }).then(items => {
   const root = $('#cronicas-home');
   if (!root) return;
-  const cronicas = items.filter(n => String(n.fecha || '').startsWith('2026-')).slice(0, 3);
+  const cronicas = items.slice(0, 3);
   if (!cronicas.length) {
     root.innerHTML = '<p class="mu">Pronto compartiremos aquí las crónicas de nuestra Cuaresma.</p>';
     return;
   }
   root.innerHTML = cronicas.map(n => `<article class="home-news-card">
-    <a class="home-news-photo" href="/cronicas/${encodeURIComponent(n.id)}/" aria-label="Leer ${esc(n.titulo)}">
+    <a class="home-news-photo" href="/cronicas/${encodeURIComponent(n.slug||n.id)}/" aria-label="Leer ${esc(n.titulo)}">
       ${n.imagen ? `<img src="/media/${encodeURIComponent(n.imagen)}" alt="" loading="lazy">` : '<span class="home-news-placeholder">Crónica de Cuaresma</span>'}
     </a>
     <div class="home-news-body">
       <small class="home-news-meta">CRÓNICA · ${esc(fecha(n.fecha))}</small>
       <h3>${esc(n.titulo)}</h3>
       <p>${esc(String(n.texto || '').replace(/\s+/g, ' ').trim().slice(0, 165))}${String(n.texto || '').trim().length > 165 ? '…' : ''}</p>
-      <div class="home-news-actions"><a class="home-news-read" href="/cronicas/${encodeURIComponent(n.id)}/">Leer crónica</a></div>
+      <div class="home-news-actions"><a class="home-news-read" href="/cronicas/${encodeURIComponent(n.slug||n.id)}/">Leer crónica</a></div>
     </div>
   </article>`).join('');
 }).catch(() => {

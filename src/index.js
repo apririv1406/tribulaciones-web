@@ -72,6 +72,10 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     try {
+      if (p === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
+        await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') });
+        return await paginaInicio(env, req);
+      }
       if (p === '/sitemap.xml' && (req.method === 'GET' || req.method === 'HEAD')) {
         await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await sitemapNoticias(env, url.origin);
       }
@@ -82,9 +86,9 @@ export default {
         await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') });
         return await paginaListado(env, req, p === '/cronicas/' ? 'cronica' : 'noticia');
       }
-      const article = p.match(/^\/(noticias|cronicas)\/(\d+)\/?$/);
+      const article = p.match(/^\/(noticias|cronicas)\/([^/]+)\/?$/);
       if (article && (req.method === 'GET' || req.method === 'HEAD')) {
-        await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await paginaContenido(env, +article[2], url.origin, article[1] === 'cronicas' ? 'cronica' : 'noticia');
+        await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await paginaContenido(env, decodeURIComponent(article[2]), url.origin, article[1] === 'cronicas' ? 'cronica' : 'noticia');
       }
       if (!p.startsWith('/api/') && !p.startsWith('/media/')) return env.ASSETS.fetch(req);
       await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await route(req, env, url, p);
@@ -280,14 +284,14 @@ async function media(req, env, id) {
 async function publico(env) {
   const [h, n, t] = await Promise.all([
     env.DB.prepare("SELECT h.nombre,c.nombre cargo,h.anio_entrada anio,h.foto_id foto FROM hermanas h LEFT JOIN cargos c ON c.id=h.cargo_id WHERE h.visible_web=1 AND h.estado!='Baja' ORDER BY CASE WHEN lower(COALESCE(c.nombre,''))='hermana' THEN 1 ELSE 0 END,COALESCE(c.orden,99),CASE WHEN h.anio_entrada IS NULL THEN 1 ELSE 0 END,h.anio_entrada,h.nombre").all(),
-    env.DB.prepare("SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo FROM noticias ORDER BY fecha DESC,id DESC LIMIT 12").all(),
+    env.DB.prepare("SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias ORDER BY fecha DESC,id DESC LIMIT 12").all(),
     env.DB.prepare('SELECT anio,texto FROM hitos ORDER BY orden,id').all(),
   ]);
   return J({ hermanas: h.results, noticias: n.results, hitos: t.results }, 200, { 'Cache-Control': 'no-store' });
 }
 
 async function noticiasPublicas(env, tipo) {
-  const r = await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo FROM noticias WHERE tipo=? ORDER BY fecha DESC,id DESC').bind(tipo).all();
+  const r = await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias WHERE tipo=? ORDER BY fecha DESC,id DESC').bind(tipo).all();
   return J(r.results, 200, { 'Cache-Control': 'no-store' });
 }
 const htmlEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -305,9 +309,10 @@ function tarjetaPublicacion(n, raiz) {
   const texto = String(n.texto || '').replace(/\s+/g, ' ').trim();
   const resumen = htmlEsc(texto.length > 185 ? texto.slice(0, 182).trimEnd() + '…' : texto);
   const fecha = htmlEsc(fechaPublicacion(n.fecha));
-  const imagen = n.imagen ? '<img src="/media/' + Number(n.imagen) + '" alt="' + titulo + '" loading="lazy">' : 'Las Tribulaciones de Sara';
+  const alt = htmlEsc(n.alt || 'Foto de la publicación «' + String(n.titulo || '').trim() + '» de Las Tribulaciones de Sara');
+  const imagen = n.imagen ? '<img src="/media/' + Number(n.imagen) + '" alt="' + alt + '" loading="lazy">' : 'Las Tribulaciones de Sara';
   const etiqueta = raiz === 'cronicas' ? 'Leer crónica completa' : 'Leer noticia completa';
-  return '<a class="card news-card" href="/' + raiz + '/' + id + '/"><div class="cover">' + imagen + '</div><div class="body"><time datetime="' + htmlEsc(n.fecha) + '">' + fecha + '</time><h2>' + titulo + '</h2><p>' + resumen + '</p><span class="read">' + etiqueta + ' →</span></div></a>';
+  return '<a class="card news-card" href="/' + raiz + '/' + encodeURIComponent(n.slug || id) + '/"><div class="cover">' + imagen + '</div><div class="body"><time datetime="' + htmlEsc(n.fecha) + '">' + fecha + '</time><h2>' + titulo + '</h2><p>' + resumen + '</p><span class="read">' + etiqueta + ' →</span></div></a>';
 }
 async function paginaListado(env, req, tipo) {
   const raiz = tipo === 'cronica' ? 'cronicas' : 'noticias';
@@ -317,7 +322,7 @@ async function paginaListado(env, req, tipo) {
   const plantilla = await asset.text();
   const marcador = /<section id="news-archive" class="news-archive" aria-live="polite">[\s\S]*?<\/section>/;
   if (!marcador.test(plantilla)) return new Response('No se ha encontrado la plantilla de publicaciones', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  const r = await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen FROM noticias WHERE tipo=? ORDER BY fecha DESC,id DESC').bind(tipo).all();
+  const r = await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,slug,alt FROM noticias WHERE tipo=? ORDER BY fecha DESC,id DESC').bind(tipo).all();
   const tarjetas = r.results.map(n => tarjetaPublicacion(n, raiz)).filter(Boolean).join('');
   const vacio = tipo === 'cronica' ? 'Todavía no hay crónicas publicadas. Pronto compartiremos aquí nuevas crónicas y recuerdos.' : 'Todavía no hay noticias publicadas. Pronto compartiremos aquí nuevas noticias y recuerdos.';
   const contenido = tarjetas || '<p class="empty-news">' + vacio + '</p>';
@@ -333,20 +338,81 @@ async function paginaListado(env, req, tipo) {
   headers.set('X-Content-Type-Options', 'nosniff');
   return new Response(req.method === 'HEAD' ? null : html, { status: asset.status, statusText: asset.statusText, headers });
 }
-async function paginaContenido(env, id, base, tipo) {
-  const n = await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo FROM noticias WHERE id=? AND tipo=?').bind(id,tipo).first();
+
+function slugPublicacion(titulo, id) {
+  let slug = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-+/g, '-');
+  if (!slug) slug = 'publicacion';
+  if (slug.length > 60) {
+    const corte = slug.slice(0, 60), guion = corte.lastIndexOf('-');
+    slug = (guion > 0 ? corte.slice(0, guion) : corte).replace(/-+$/g, '') || 'publicacion-' + id;
+  }
+  return slug;
+}
+async function slugUnico(db, tipo, titulo, id) {
+  const base = slugPublicacion(titulo, id);
+  let slug = base, intento = 0, colision = await db.prepare('SELECT id FROM noticias WHERE tipo=? AND slug=? AND id!=?').bind(tipo, slug, id).first();
+  while (colision) {
+    const sufijo = '-' + id + (intento ? '-' + intento : '');
+    slug = base.slice(0, 60 - sufijo.length).replace(/-+$/g, '') + sufijo;
+    intento++;
+    colision = await db.prepare('SELECT id FROM noticias WHERE tipo=? AND slug=? AND id!=?').bind(tipo, slug, id).first();
+  }
+  return slug;
+}
+function recortarDescripcion(texto, max = 155) {
+  const limpio = String(texto || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (limpio.length <= max) return limpio;
+  const corte = limpio.slice(0, max + 1), espacio = corte.lastIndexOf(' ');
+  return (espacio > Math.floor(max * 0.65) ? corte.slice(0, espacio) : limpio.slice(0, max)).trim();
+}
+async function paginaInicio(env, req) {
+  const asset = await env.ASSETS.fetch(new Request(req.url, { method: 'GET' }));
+  if (!asset.ok) return req.method === 'HEAD' ? new Response(null, { status: asset.status, headers: asset.headers }) : asset;
+  const plantilla = await asset.text();
+  const [hermanas, cronicas, noticias] = await Promise.all([
+    env.DB.prepare("SELECT h.nombre,c.nombre cargo,h.anio_entrada anio,h.foto_id foto FROM hermanas h LEFT JOIN cargos c ON c.id=h.cargo_id WHERE h.visible_web=1 AND h.estado!='Baja' ORDER BY CASE WHEN lower(COALESCE(c.nombre,''))='hermana' THEN 1 ELSE 0 END,COALESCE(c.orden,99),CASE WHEN h.anio_entrada IS NULL THEN 1 ELSE 0 END,h.anio_entrada,h.nombre").all(),
+    env.DB.prepare("SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias WHERE tipo='cronica' ORDER BY fecha DESC,id DESC LIMIT 3").all(),
+    env.DB.prepare("SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias WHERE tipo='noticia' ORDER BY fecha DESC,id DESC LIMIT 3").all()
+  ]);
+  const render = (n, raiz, etiqueta) => {
+    const titulo=htmlEsc(n.titulo), href='/'+raiz+'/'+encodeURIComponent(n.slug||n.id)+'/', resumen=htmlEsc(recortarDescripcion(n.texto,165));
+    const alt=htmlEsc(n.alt||'Foto de la publicación «'+String(n.titulo||'').trim()+'» de Las Tribulaciones de Sara');
+    const imagen=n.imagen?'<img src="/media/'+Number(n.imagen)+'" alt="'+alt+'" loading="lazy">':'<span class="home-news-placeholder">'+etiqueta+'</span>';
+    return '<article class="home-news-card"><a class="home-news-photo" href="'+href+'" aria-label="Leer '+titulo+'">'+imagen+'</a><div class="home-news-body"><small class="home-news-meta">'+etiqueta.toUpperCase()+' · '+htmlEsc(fechaPublicacion(n.fecha))+'</small><h3>'+titulo+'</h3><p>'+resumen+'</p><div class="home-news-actions"><a class="home-news-read" href="'+href+'">Leer '+etiqueta.toLowerCase()+'</a></div></div></article>';
+  };
+  const hermanasHtml=hermanas.results.length?hermanas.results.map(h=>'<div class="card" style="text-align:center;padding:22px 14px"><div class="av">'+(h.foto?'<img src="/media/'+Number(h.foto)+'" alt="Fotografía de '+htmlEsc(h.nombre)+'" loading="lazy">':htmlEsc(String(h.nombre).split(/\s+/).map(x=>x[0]).slice(0,2).join('')) )+'</div><b>'+htmlEsc(h.nombre)+'</b><br><span class="mu">'+htmlEsc(h.cargo||'Hermana')+'</span>'+(h.anio?'<br><small class="mu">'+(Number(h.anio)===2007?'Fundadora':'En el cuartel desde '+htmlEsc(h.anio))+'</small>':'')+'</div>').join(''):'<p class="mu">Estamos preparando este espacio. Las hermanas que tengan activada la opción «Aparece en la web» se mostrarán aquí.</p>';
+  const cr=cronicas.results.length?cronicas.results.map(n=>render(n,'cronicas','Crónica')).join(''):'<p class="mu">Pronto compartiremos aquí las crónicas de nuestra Cuaresma.</p>';
+  const no=noticias.results.length?noticias.results.map(n=>render(n,'noticias','Noticia')).join(''):'<p class="mu">Pronto publicaremos aquí las noticias del cuartel.</p>';
+  let html=plantilla.replace('<div class="hg" id="hermanas-l"></div>','<div class="hg" id="hermanas-l">'+hermanasHtml+'</div>');
+  html=html.replace('<div class="ng" id="cronicas-home" aria-live="polite"><p class="mu">Cargando nuestras crónicas…</p></div>','<div class="ng" id="cronicas-home" aria-live="polite">'+cr+'</div>');
+  html=html.replace('<div class="ng" id="noticias-l"></div>','<div class="ng" id="noticias-l">'+no+'</div>');
+  const headers=new Headers(asset.headers);
+  for(const h of ['Content-Length','Content-Encoding','Content-MD5','ETag','Accept-Ranges'])headers.delete(h);
+  headers.set('Content-Type','text/html; charset=utf-8');headers.set('Cache-Control','public, max-age=300');headers.set('X-Content-Type-Options','nosniff');
+  return new Response(req.method==='HEAD'?null:html,{status:asset.status,headers});
+}
+
+async function paginaContenido(env, identificador, base, tipo) {
+  const esId = /^\d+$/.test(String(identificador));
+  const n = esId
+    ? await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias WHERE id=? AND tipo=?').bind(Number(identificador),tipo).first()
+    : await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias WHERE slug=? AND tipo=?').bind(String(identificador),tipo).first();
   const raiz = tipo === 'cronica' ? 'cronicas' : 'noticias', etiqueta = tipo === 'cronica' ? 'Crónica de Cuaresma' : 'Noticias del cuartel';
   if (!n) return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><title>Contenido no encontrado</title><h1>Contenido no encontrado</h1><a href="/' + raiz + '/">Volver</a></html>', { status:404, headers:{'Content-Type':'text/html; charset=utf-8'} });
-  const title = htmlEsc(n.titulo), desc = htmlEsc(String(n.texto || '').replaceAll('\n',' ').replaceAll('\r',' ').slice(0, 155)), canonical = base + '/' + raiz + '/' + n.id + '/';
+  const slug = n.slug || slugPublicacion(n.titulo, n.id);
+  const canonical = base + '/' + raiz + '/' + encodeURIComponent(slug) + '/';
+  if (esId) return new Response(null, { status: 301, headers: { Location: canonical, 'Cache-Control': 'public, max-age=86400' } });
+  const title = htmlEsc(n.titulo), desc = htmlEsc(recortarDescripcion(n.texto, 155));
   const img = n.imagen ? base + '/media/' + n.imagen : base + '/logo.png';
   const date = htmlEsc(n.fecha || '');
   const original = n.url ? '<p><a class="btn" href="' + htmlEsc(n.url) + '" target="_blank" rel="noopener noreferrer">Ver publicación original ↗</a></p>' : '';
-  const body = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' | Las Tribulaciones de Sara</title><meta name="description" content="' + desc + '"><link rel="canonical" href="' + canonical + '"><meta name="robots" content="index,follow"><meta property="og:type" content="article"><meta property="og:site_name" content="Las Tribulaciones de Sara"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + desc + '"><meta property="og:url" content="' + canonical + '"><meta property="og:image" content="' + img + '"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">' + JSON.stringify({ '@context':'https://schema.org','@type':'NewsArticle','headline':n.titulo,'datePublished':n.fecha,'image':[img],'mainEntityOfPage':canonical,'publisher':{'@type':'Organization','name':'Las Tribulaciones de Sara','logo':{'@type':'ImageObject','url':base+'/logo.png'}} }).replace(/</g,'\\u003c') + '</script><link rel="icon" href="/logo.png"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/estilos.css?v=20261112-13"><style>.article-wrap{max-width:900px;margin:0 auto;padding:48px 22px 80px}.article-wrap .cover{width:100%;max-height:560px;object-fit:cover;border-radius:20px;margin:24px 0}.article-wrap .copy{font-size:17px;line-height:1.85;white-space:pre-line}.article-wrap h1{font:700 clamp(36px,6vw,58px)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--dk)}.back{display:inline-block;margin-bottom:26px;color:var(--br)}</style></head><body><header><nav id="nav"><a class="logo" href="/"><img src="/logo.png" alt="Las Tribulaciones de Sara"></a><a class="dk" href="/">Inicio</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Historia <span>⌄</span></button><div class="nav-menu"><a href="/historia/">Nuestra historia</a><a href="/#hermandad">Hermandad</a></div></div><a class="dk" href="/#cuaresma">Cuaresma</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Publicaciones <span>⌄</span></button><div class="nav-menu"><a href="/noticias/">Noticias</a><a href="/cronicas/">Crónicas</a></div></div><a class="cta" href="/zona/">Zona hermana</a><button class="hb" id="hb" aria-label="Abrir menú"><i></i><i></i><i></i></button></nav></header><div id="mn"></div><main class="article-wrap"><a class="back" href="/' + raiz + '/">← Volver a ' + (tipo === 'cronica' ? 'las crónicas' : 'las noticias') + '</a><div class="tag">' + etiqueta + ' · Las Tribulaciones de Sara</div><small class="mu">' + date + '</small><h1>' + title + '</h1>' + (n.imagen ? '<img class="cover" src="/media/' + n.imagen + '" alt="' + title + '">' : '') + '<div class="copy">' + htmlEsc(n.texto) + '</div>' + original + '</main><footer class="dkb ft"><div class="in"><b>Las Tribulaciones de Sara · Puente Genil · Desde 2007</b><a href="https://www.instagram.com/tribulacionesdesara/">Instagram · @tribulacionesdesara</a></div></footer><script>const menuItems=[{label:"Inicio",href:"/"},{group:"Historia",items:[["Nuestra historia","/historia/"],["Hermandad","/#hermandad"]]},{label:"Cuaresma",href:"/#cuaresma"},{group:"Publicaciones",items:[["Noticias","/noticias/"],["Crónicas","/cronicas/"]]},{label:"Zona hermana",href:"/zona/"}];const menu=open=>{document.querySelector("#mn").innerHTML=open?"<div class=\\\"sc\\\" data-c=\\\"1\\\"></div><div class=\\\"mn\\\"><button class=\\\"x\\\" data-c=\\\"1\\\" aria-label=\\\"Cerrar\\\">✕</button>"+menuItems.map(x=>x.group?"<div class=\\\"mn-group\\\"><span>"+x.group+"</span>"+x.items.map(y=>"<a href=\\\""+y[1]+"\\\">"+y[0]+"</a>").join("")+"</div>":"<a class=\\\"mn-main\\\" href=\\\""+x.href+"\\\">"+x.label+"</a>").join("")+"</div>":""};document.querySelector("#hb").addEventListener("click",()=>menu(true));document.addEventListener("click",e=>{if(e.target.closest("[data-c]")||e.target.closest(".mn a"))menu(false)});document.querySelectorAll(".nav-trigger").forEach(button=>button.addEventListener("click",e=>{e.stopPropagation();const item=button.closest(".nav-drop"),open=!item.classList.contains("open");document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")});item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open))}));document.addEventListener("click",e=>{if(!e.target.closest(".nav-drop"))document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});</script></body></html>';
+  const alt = htmlEsc(n.alt || 'Foto de ' + (tipo === 'cronica' ? 'la crónica' : 'la noticia') + ' «' + String(n.titulo || '').trim() + '» de Las Tribulaciones de Sara');
+  const body = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' | Las Tribulaciones de Sara</title><meta name="description" content="' + desc + '"><link rel="canonical" href="' + canonical + '"><meta name="robots" content="index,follow"><meta property="og:type" content="article"><meta property="og:site_name" content="Las Tribulaciones de Sara"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + desc + '"><meta property="og:url" content="' + canonical + '"><meta property="og:image" content="' + img + '"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">' + JSON.stringify({ '@context':'https://schema.org','@type':'NewsArticle','headline':n.titulo,'datePublished':n.fecha,'image':[img],'mainEntityOfPage':canonical,'publisher':{'@type':'Organization','name':'Las Tribulaciones de Sara','logo':{'@type':'ImageObject','url':base+'/logo.png'}} }).replace(/</g,'\\u003c') + '</script><link rel="icon" href="/logo.png"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/estilos.css?v=20261112-13"><style>.article-wrap{max-width:900px;margin:0 auto;padding:48px 22px 80px}.article-wrap .cover{width:100%;max-height:560px;object-fit:cover;border-radius:20px;margin:24px 0}.article-wrap .copy{font-size:17px;line-height:1.85;white-space:pre-line}.article-wrap h1{font:700 clamp(36px,6vw,58px)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--dk)}.back{display:inline-block;margin-bottom:26px;color:var(--br)}</style></head><body><header><nav id="nav"><a class="logo" href="/"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"></a><a class="dk" href="/">Inicio</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Historia <span>⌄</span></button><div class="nav-menu"><a href="/historia/">Nuestra historia</a><a href="/#hermandad">Hermandad</a></div></div><a class="dk" href="/#cuaresma">Cuaresma</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Publicaciones <span>⌄</span></button><div class="nav-menu"><a href="/noticias/">Noticias</a><a href="/cronicas/">Crónicas</a></div></div><a class="cta" href="/zona/">Zona hermana</a><button class="hb" id="hb" aria-label="Abrir menú"><i></i><i></i><i></i></button></nav></header><div id="mn"></div><main class="article-wrap"><a class="back" href="/' + raiz + '/">← Volver a ' + (tipo === 'cronica' ? 'las crónicas' : 'las noticias') + '</a><div class="tag">' + etiqueta + ' · Las Tribulaciones de Sara</div><small class="mu">' + date + '</small><h1>' + title + '</h1>' + (n.imagen ? '<img class="cover" src="/media/' + n.imagen + '" alt="' + alt + '">' : '') + '<div class="copy">' + htmlEsc(n.texto) + '</div>' + original + '</main><footer class="dkb ft"><div class="in"><b>Las Tribulaciones de Sara · Puente Genil · Desde 2007</b><a href="https://www.instagram.com/tribulacionesdesara/">Instagram · @tribulacionesdesara</a></div></footer><script>const menuItems=[{label:"Inicio",href:"/"},{group:"Historia",items:[["Nuestra historia","/historia/"],["Hermandad","/#hermandad"]]},{label:"Cuaresma",href:"/#cuaresma"},{group:"Publicaciones",items:[["Noticias","/noticias/"],["Crónicas","/cronicas/"]]},{label:"Zona hermana",href:"/zona/"}];const menu=open=>{document.querySelector("#mn").innerHTML=open?"<div class=\\\"sc\\\" data-c=\\\"1\\\"></div><div class=\\\"mn\\\"><button class=\\\"x\\\" data-c=\\\"1\\\" aria-label=\\\"Cerrar\\\">✕</button>"+menuItems.map(x=>x.group?"<div class=\\\"mn-group\\\"><span>"+x.group+"</span>"+x.items.map(y=>"<a href=\\\""+y[1]+"\\\">"+y[0]+"</a>").join("")+"</div>":"<a class=\\\"mn-main\\\" href=\\\""+x.href+"\\\">"+x.label+"</a>").join("")+"</div>":""};document.querySelector("#hb").addEventListener("click",()=>menu(true));document.addEventListener("click",e=>{if(e.target.closest("[data-c]")||e.target.closest(".mn a"))menu(false)});document.querySelectorAll(".nav-trigger").forEach(button=>button.addEventListener("click",e=>{e.stopPropagation();const item=button.closest(".nav-drop"),open=!item.classList.contains("open");document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")});item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open))}));document.addEventListener("click",e=>{if(!e.target.closest(".nav-drop"))document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".nav-drop.open").forEach(x=>{x.classList.remove("open");x.querySelector(".nav-trigger")?.setAttribute("aria-expanded","false")})});</script></body></html>';
   return new Response(body, { headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=120','X-Content-Type-Options':'nosniff'} });
 }
 async function sitemapNoticias(env, base) {
-  const r = await env.DB.prepare('SELECT id,tipo FROM noticias ORDER BY fecha DESC,id DESC').all();
-  const urls = [base+'/',base+'/historia/',base+'/noticias/',base+'/cronicas/',...r.results.map(n=>base+'/'+(n.tipo === 'cronica' ? 'cronicas' : 'noticias')+'/'+n.id+'/')];
+  const r = await env.DB.prepare('SELECT slug,tipo FROM noticias ORDER BY fecha DESC,id DESC').all();
+  const urls = [base+'/',base+'/historia/',base+'/noticias/',base+'/cronicas/',...r.results.map(n=>base+'/'+(n.tipo === 'cronica' ? 'cronicas' : 'noticias')+'/'+encodeURIComponent(n.slug)+'/')];
   const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u=>'<url><loc>'+u.replace(/&/g,'&amp;')+'</loc></url>').join('') + '</urlset>';
   return new Response(xml,{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=300'}});
 }
@@ -370,7 +436,7 @@ async function admin(req, env, me, m, p, b) {
   if (m === 'GET' && p === '/api/admin/cargos') return J((await env.DB.prepare('SELECT c.id,c.nombre,c.permiso,(SELECT COUNT(*) FROM hermanas h WHERE h.cargo_id=c.id) usos FROM cargos c ORDER BY c.orden,c.id').all()).results);
   if (m === 'POST' && p === '/api/admin/cargos') return cargoGuardar(env, null, b);
   if ((m === 'PUT' || m === 'DELETE') && (r = p.match(/^\/api\/admin\/cargos\/(\d+)$/))) return m === 'PUT' ? cargoGuardar(env, +r[1], b) : cargoBorrar(env, +r[1]);
-  if (m === 'GET' && p === '/api/admin/noticias') return J((await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo FROM noticias ORDER BY fecha DESC,id DESC').all()).results);
+  if (m === 'GET' && p === '/api/admin/noticias') return J((await env.DB.prepare('SELECT id,titulo,texto,fecha,imagen_id imagen,url,tipo,slug,alt FROM noticias ORDER BY fecha DESC,id DESC').all()).results);
   if (m === 'POST' && p === '/api/admin/noticias') return noticiaGuardar(env, me, null, b);
   if ((m === 'PUT' || m === 'DELETE') && (r = p.match(/^\/api\/admin\/noticias\/(\d+)$/))) {
     if (m === 'PUT') return noticiaGuardar(env, me, +r[1], b);
@@ -479,6 +545,7 @@ async function cargoBorrar(env, id) {
 }
 async function noticiaGuardar(env, me, id, b) {
   const titulo = String(b.titulo || '').trim(), texto = String(b.texto || '').trim();
+  const alt = String(b.alt || '').trim().slice(0, 250);
   const tipo = b.tipo === 'cronica' ? 'cronica' : 'noticia';
   const fecha = String(b.fecha || '').trim() || new Date().toISOString().slice(0,10);
   if (titulo.length < 3 || titulo.length > 150) return E('Escribe un título');
@@ -497,13 +564,16 @@ async function noticiaGuardar(env, me, id, b) {
   let img = null;
   if (b.imagen) { img = await guardarImagen(env, b.imagen); if (!img) return E('La foto no es válida o pesa demasiado'); }
   if (!id) {
-    const r = await env.DB.prepare('INSERT INTO noticias(titulo,texto,fecha,imagen_id,autor_id,url,tipo) VALUES(?,?,?,?,?,?,?)').bind(titulo, texto, fecha, img, me.id, url || null, tipo).run();
-    return J({ ok: true, id: r.meta.last_row_id });
+    const r = await env.DB.prepare('INSERT INTO noticias(titulo,texto,fecha,imagen_id,autor_id,url,tipo,slug,alt) VALUES(?,?,?,?,?,?,?,?,?)').bind(titulo, texto, fecha, img, me.id, url || null, tipo, null, alt || null).run();
+    const slug = await slugUnico(env.DB, tipo, titulo, r.meta.last_row_id);
+    await env.DB.prepare('UPDATE noticias SET slug=? WHERE id=?').bind(slug, r.meta.last_row_id).run();
+    return J({ ok: true, id: r.meta.last_row_id, slug });
   }
-  const cur = await env.DB.prepare('SELECT imagen_id FROM noticias WHERE id=?').bind(id).first();
+  const cur = await env.DB.prepare('SELECT imagen_id,alt FROM noticias WHERE id=?').bind(id).first();
   if (!cur) return E('No encontrada', 404);
   let nueva = cur.imagen_id;
   if (b.quitar_imagen || img) { await borrarImagen(env, cur.imagen_id); nueva = img; }
-  await env.DB.prepare('UPDATE noticias SET titulo=?,texto=?,fecha=?,imagen_id=?,url=?,tipo=? WHERE id=?').bind(titulo, texto, fecha, nueva, url || null, tipo, id).run();
-  return J({ ok: true });
+  const slug = await slugUnico(env.DB, tipo, titulo, id);
+  await env.DB.prepare('UPDATE noticias SET titulo=?,texto=?,fecha=?,imagen_id=?,url=?,tipo=?,slug=?,alt=? WHERE id=?').bind(titulo, texto, fecha, nueva, url || null, tipo, slug, b.alt !== undefined ? (alt || null) : cur.alt, id).run();
+  return J({ ok: true, slug });
 }
