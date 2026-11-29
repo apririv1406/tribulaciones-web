@@ -17,33 +17,33 @@
 <link rel="shortcut icon" href="/img/favicon/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="apple-mobile-web-app-title" content="LTS"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fbf6e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Tribulaciones">
+<meta name="apple-mobile-web-app-title" content="LTS"><meta name="theme-color" content="#fbf6e9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Tribulaciones">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/estilos.css?v=20261113-01">
+<link rel="stylesheet" href="/estilos.css?v=20261129-01">
 <style>
-.story-hero{background:linear-gradient(135deg,var(--gs),var(--bg) 75%);border-bottom:1px solid var(--ln)}
-.story-hero .in{padding-top:clamp(38px,7vw,90px);padding-bottom:clamp(38px,7vw,90px);text-align:center}
-.story-hero .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gd);font-weight:600}
-.story-hero h1{font-size:clamp(42px,7vw,76px);color:var(--dk);margin:10px 0}
-.story-hero p{max-width:720px;margin:0 auto;color:var(--mu);font-size:clamp(16px,1.5vw,20px)}
-.story-wrap{max-width:980px;margin:auto;padding:clamp(34px,5vw,70px) 22px}
-.story-intro{font:italic 500 clamp(22px,3vw,30px)/1.45 "Cormorant Garamond",Georgia,serif;text-align:center;color:var(--dk);max-width:800px;margin:0 auto 56px}
-.story-line{border-left:2px solid var(--go);margin-left:12px;padding-left:clamp(22px,4vw,42px)}
-.story-item{position:relative;padding:0 0 42px}
+.story-hero{background:var(--pa);border-bottom:1px solid var(--ln)}
+.story-hero .in{max-width:1160px;padding:52px 22px 34px;text-align:left}
+.story-hero .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gd);font-weight:600}
+.story-hero h1{font-size:clamp(40px,6vw,62px);line-height:1.04;color:var(--dk);margin:10px 0 14px}
+.story-hero p{max-width:760px;margin:0;color:var(--mu);font-size:16px;line-height:1.8}
+.story-wrap{max-width:1160px;margin:auto;padding:38px 22px 70px}
+.story-intro{font:italic 500 clamp(22px,3vw,28px)/1.45 "Cormorant Garamond",Georgia,serif;text-align:left;color:var(--dk);max-width:760px;margin:0 0 42px;padding-left:20px;border-left:3px solid var(--go)}
+.story-line{max-width:980px;border-left:2px solid var(--go);margin:0 auto;padding-left:clamp(22px,4vw,42px)}
+.story-item{position:relative;padding:0 0 36px}
 .story-item:last-child{padding-bottom:0}
 .story-item:before{content:"";position:absolute;left:calc(clamp(22px,4vw,42px)*-1 - 8px);top:5px;width:14px;height:14px;border-radius:50%;background:var(--go);border:3px solid var(--bg)}
 .story-year{font:700 27px "Cormorant Garamond",Georgia,serif;color:var(--gd);margin:0 0 5px}
 .story-item h2{font-size:clamp(24px,3vw,32px);color:var(--dk);margin:0 0 12px}
-.story-item p{max-width:760px;margin:0 0 12px;line-height:1.8}
+.story-item p{max-width:760px;margin:0 0 12px;line-height:1.8;color:var(--tx)}
 .story-card{background:var(--pa);border:1px solid var(--ln);border-radius:20px;padding:clamp(20px,3vw,30px);margin-top:28px}
 .story-card h2{font-size:28px}
-.story-end{background:linear-gradient(120deg,var(--dk),#5b4228);color:#f2ead6;text-align:center}
+.story-end{background:var(--dk);color:#f2ead6;text-align:center}
 .story-end .in{max-width:1100px;padding-top:clamp(42px,6vw,76px);padding-bottom:clamp(42px,6vw,76px)}
 .story-end .tag{color:var(--go)}
 .story-end h2{color:var(--go);font-size:clamp(30px,4vw,46px)}
 .story-end .statement{font:italic 600 clamp(25px,4vw,42px)/1.35 "Cormorant Garamond",Georgia,serif;max-width:900px;margin:18px auto 0}
 .story-back{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}
-@media(max-width:640px){.story-line{margin-left:6px;padding-left:24px}.story-item:before{left:-33px}}
+@media(max-width:640px){.story-hero .in{padding-top:34px;padding-bottom:28px}.story-wrap{padding-top:30px}.story-line{margin-left:6px;padding-left:24px}.story-item:before{left:-33px}}
 </style>
 </head>
 <body>
@@ -85,4 +85,4 @@ document.querySelectorAll('.nav-trigger').forEach(button=>button.addEventListene
 document.addEventListener('click',e=>{if(!e.target.closest('.nav-drop'))document.querySelectorAll('.nav-drop.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nav-trigger')?.setAttribute('aria-expanded','false');});});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.nav-drop.open').forEach(x=>{x.classList.remove('open');x.querySelector('.nav-trigger')?.setAttribute('aria-expanded','false');});});
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}</script></body></html>
+<script src="/sw-register.js?v=20261113-02" defer></script></body></html>
