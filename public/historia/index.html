@@ -22,68 +22,43 @@
 <link rel="stylesheet" href="/estilos.css?v=20261129-02">
 
 <style>
-/* Estilos exclusivos de Nuestra Historia: se mantiene intacta la hoja global. */
-.story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,5vw,70px);row-gap:0;margin-top:26px}
-.story-item{padding:24px 0;border-bottom:1px solid var(--ln)}
-.story-year{font:700 26px "Cormorant Garamond",Georgia,serif;color:var(--gd);margin:0 0 4px}
-.story-item h2{font-size:clamp(21px,2vw,27px);margin:0 0 10px;color:var(--dk)}
-.story-item p,.story-final p{font-size:clamp(15px,1vw,17px);line-height:1.75;margin:0 0 12px;text-align:justify}
-.story-item p:last-child,.story-final p:last-child{margin-bottom:0}
-.story-final{margin-top:30px;padding:clamp(22px,3vw,34px) 0 0;border-top:2px solid var(--go)}
-.story-final .tag{color:var(--gd)}
-.story-final h2{margin:4px 0 12px}
-@media(max-width:760px){.story-grid{grid-template-columns:1fr}.story-item{padding:20px 0}}
+/* Estilos exclusivos de Nuestra Historia: estructura coherente con Noticias y Crónicas. */
+.news-page{max-width:1160px;margin:0 auto;padding:52px 22px 84px}
+.news-intro{max-width:760px;margin-bottom:42px}
+.news-intro h1{font:700 clamp(40px,6vw,62px)/1.04 "Cormorant Garamond",Georgia,serif;color:var(--dk);margin:10px 0 14px}
+.news-intro p{font-size:16px;line-height:1.8;color:var(--mu)}
+.story-timeline{position:relative;max-width:940px;margin:0 auto;padding:4px 0 4px 34px}
+.story-timeline:before{content:"";position:absolute;left:9px;top:10px;bottom:18px;width:2px;background:linear-gradient(to bottom,var(--go),var(--ln))}
+.story-event{position:relative;margin:0 0 25px;padding:24px 28px;background:var(--sf);border:1px solid var(--ln);border-radius:16px;box-shadow:0 5px 18px rgba(91,70,40,.045)}
+.story-event:before{content:"";position:absolute;left:-32px;top:30px;width:14px;height:14px;border:3px solid var(--bg);border-radius:50%;background:var(--gd);box-shadow:0 0 0 1px var(--gd)}
+.story-date{display:block;margin:0 0 5px;color:var(--gd);font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+.story-event h2{margin:0 0 10px;color:var(--dk);font:700 clamp(23px,3vw,30px)/1.12 "Cormorant Garamond",Georgia,serif}
+.story-event p{margin:0 0 12px;color:var(--mu);font-size:15px;line-height:1.8;text-align:justify}
+.story-event p:last-child{margin-bottom:0}
+.story-event .story-card{margin-top:18px;padding:20px;background:var(--bg);border:1px solid var(--ln);border-radius:12px}
+.story-event .story-card h3{margin:4px 0 8px;color:var(--dk);font:700 22px "Cormorant Garamond",Georgia,serif}
+.story-event .story-card p{margin-bottom:14px}
+.story-ending{margin:12px 0 0 34px;padding:27px 30px;background:var(--dk);border-radius:16px;color:#f2ead6}
+.story-ending .tag{color:var(--go)}
+.story-ending h2{margin:5px 0 10px;color:var(--go);font:700 clamp(25px,3vw,34px)/1.1 "Cormorant Garamond",Georgia,serif}
+.story-ending p{margin:0 0 11px;font-size:15px;line-height:1.8;text-align:justify}
+.story-ending p:last-child{margin-bottom:0}
+@media(max-width:640px){.news-page{padding:34px 18px 62px}.news-intro{margin-bottom:30px}.story-timeline{padding-left:27px}.story-timeline:before{left:7px}.story-event{padding:20px 18px;margin-bottom:18px;border-radius:13px}.story-event:before{left:-27px;top:25px;width:12px;height:12px}.story-ending{margin-left:27px;padding:22px 19px}}
 </style>
 </head>
 <body>
 <header><nav id="nav"><a class="logo" href="/"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"></a><a class="dk" href="/">Inicio</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Conócenos <span>⌄</span></button><div class="nav-menu"><a href="/historia/">Nuestra historia</a><a href="/#hermandad">Hermandad</a><a href="/#hermanas">Hermanas</a></div></div><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Cuaresma <span>⌄</span></button><div class="nav-menu"><a href="/#cuaresma">Sábados de Romanos</a><a href="/cronicas/">Crónicas</a></div></div><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Actualidad <span>⌄</span></button><div class="nav-menu"><a href="/noticias/">Noticias</a></div></div><a class="cta" href="/zona/">Zona hermana</a><button class="hb" id="hb" aria-label="Abrir menú"><i></i><i></i><i></i></button></nav></header>
 <div id="mn"></div>
-<main class="pw">
-<section class="hd"><div class="in"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"><div class="ht"><div class="meta">Puente Genil · Desde 2007 · Primer grupo de picoruchos de María Santísima de la Victoria</div><h1>Nuestra historia</h1><p class="lead">Un camino compartido desde 2007, hecho de fe, amistad, convivencia y amor por nuestras tradiciones.</p></div><blockquote class="vq">«Hay historias que no se cuentan solo por los años que pasan, sino por las personas que las hacen posibles y por todo lo que siguen compartiendo».<cite>Las Tribulaciones de Sara</cite></blockquote></div></section>
-<section class="sc1"><div class="in"><div class="tag">Nuestra trayectoria</div><h2>Una historia construida juntas</h2><div class="story-grid">
-<article class="story-item"><div class="story-year">2007</div><h2>El comienzo de un camino</h2><p>Tras la Estación de Penitencia de Nuestro Padre Jesús de las Penas Chiquito, en abril de 2007, un grupo de jóvenes costaleras comenzó a compartir la ilusión de crear un espacio propio. El 15 de junio, quince hermanas se reunieron para establecer las primeras normas, elegir presidenta y dar forma a aquel proyecto que empezaba a hacerse realidad.</p><p>Meses después, el 17 de noviembre, eligieron el nombre de <em>Las Tribulaciones de Sara</em>, inspirado en la figura bíblica de Sara y en su fe. Así comenzó nuestra historia.</p></article>
-<article class="story-item"><div class="story-year">2008–2011</div><h2>Primeros años y una identidad propia</h2><p>La primera Cuaresma llegó en 2008. Con ilusión, las hermanas prepararon su primera casa y comenzaron a vivir juntas las tradiciones del pueblo. Durante los primeros años el grupo estuvo vinculado a Nuestro Padre Jesús de las Penas. Más adelante inició una etapa independiente, consolidando su organización y su identidad como grupo de mujeres.</p></article>
-<article class="story-item"><div class="story-year">2012–2013</div><h2>Unidas a María Santísima de la Victoria</h2><p>En 2012, las hermanas acordaron incorporarse a la Hermandad de Nuestro Padre Jesús en la Oración del Huerto y María Santísima de la Victoria. El 21 de septiembre de ese año quedó reconocida nuestra vinculación como primer grupo filial de picoruchos de María Santísima de la Victoria. En 2013 fuimos autorizadas como hermanas de Cabildo y comenzamos a acompañar a nuestra titular en la Estación de Penitencia del Miércoles Santo.</p></article>
-<article class="story-item"><div class="story-year">2017–2018</div><h2>Diez años de historia</h2><p>Diez años después de nuestra fundación, celebramos el X aniversario de Las Tribulaciones de Sara. Fue una ocasión para recordar los comienzos, compartir lo vivido y agradecer a todas las personas que habían formado parte de nuestro camino. Entre los actos conmemorativos destacó la presentación de una revista especial en febrero de 2018.</p><div class="story-card" style="margin:18px 0 0"><div class="tag">Revista conmemorativa</div><h2>Diez años de historia compartida</h2><p>En esta revista recogimos recuerdos y momentos de aquella primera década de Las Tribulaciones de Sara.</p><a class="btn" href="https://www.calameo.com/read/00455760097bc84cdcbfc" target="_blank" rel="noopener noreferrer">Leer nuestra revista</a></div></article>
-<article class="story-item"><div class="story-year">2023</div><h2>Un regalo para nuestra titular</h2><p>En 2023 conmemoramos los diez años desde nuestra incorporación como primer grupo filial de picoruchos de María Santísima de la Victoria. Para celebrar aquella vinculación, hicimos entrega a nuestra titular de un broche conmemorativo, diseñado y realizado en los talleres de Orfebrería Raúl Cejas.</p><p>La pieza, repujada y cincelada a mano en oro y plata y enriquecida con piedras de cristal encastadas, reúne algunos de los símbolos más significativos de la Cofradía: una palma, en representación de María Santísima de la Victoria; una rama de olivo, por Nuestro Padre Jesús en la Oración del Huerto; y una «V» de Victoria chapada en plata tras el anagrama de María.</p></article>
-<article class="story-item"><div class="story-year">Octubre de 2025</div><h2>Manos que salvan</h2><p>En colaboración con nuestra hermana Alicia Cosano, organizamos el taller <em>Manos que salvan</em>, dedicado a la RCP básica y a la maniobra de desobstrucción de la vía aérea por atragantamiento en población adulta. La formación comenzó con las propias hermanas y continuó con unas jornadas dirigidas a alrededor de treinta personas vinculadas a la Semana Santa, los cuarteles y las hermandades.</p></article>
-</div><div class="story-final"><div class="tag">Nuestra historia continúa</div><h2>Una nueva casa, la misma esencia</h2><p>En 2026 estrenamos nueva sede, situada en la calle San Sebastián, 27. Comienza así una nueva etapa entre nuevas paredes y en una nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa, mantener vivas nuestras tradiciones y seguir creando recuerdos.</p><p>El cambio de casa no cambia lo que somos ni aquello que nos une. Nuestra historia no está escrita en las paredes, sino en las personas que la construyen cada día.</p></div></div></section>
-<footer class="dkb ft">
-  <div class="in">
-    <div style="display:flex;align-items:center;gap:16px">
-      <img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara">
-      <div>
-        <b style="font:700 24px 'Cormorant Garamond',Georgia,serif;color:#e8c23a">
-          Las Tribulaciones de Sara
-        </b>
-        <br>
-        <span style="opacity:.75;font-size:14px">Puente Genil · Desde 2007</span>
-      </div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <a href="https://www.google.com/maps/search/?api=1&query=Calle+San+Sebasti%C3%A1n%2C+27%2C+14500+Puente+Genil%2C+C%C3%B3rdoba"
-         target="_blank" rel="noopener"
-         style="color:#f2ead6;text-decoration:none">
-        Calle San Sebastián, 27
-        <br>
-        14500 Puente Genil, Córdoba
-        <span style="color:#e8c23a"> · Cómo llegar</span>
-      </a>
-
-      <a href="https://www.instagram.com/tribulacionesdesara/"
-         target="_blank" rel="noopener"
-         style="color:#e8c23a;text-decoration:none;font-weight:600">
-        Instagram · @tribulacionesdesara
-      </a>
-
-      <a href="https://lastribulacionesdesara.blogspot.com/"
-         target="_blank" rel="noopener"
-         style="color:#f2ead6;text-decoration:none;font-weight:600">
-        Archivo histórico · Blog
-      </a>
-    </div>
-  </div>
-</footer>
+<main class="news-page">
+<div class="news-intro"><div class="tag">Nuestra trayectoria</div><h1>Nuestra historia</h1><p>Desde 2007, Las Tribulaciones de Sara ha ido creciendo gracias a las mujeres que han formado y forman parte de este camino. Esta línea del tiempo recoge algunos de los momentos que han marcado nuestra historia como grupo.</p></div>
+<section class="story-timeline" aria-label="Línea del tiempo de Las Tribulaciones de Sara">
+<article class="story-event"><time class="story-date">Abril – noviembre de 2007</time><h2>El comienzo de un camino</h2><p>Tras la Estación de Penitencia de Nuestro Padre Jesús de las Penas Chiquito, en abril de 2007, un grupo de jóvenes costaleras comenzó a compartir la ilusión de crear un espacio propio. El 15 de junio, quince hermanas se reunieron para establecer las primeras normas, elegir presidenta y dar forma a aquel proyecto que empezaba a hacerse realidad.</p><p>Meses después, el 17 de noviembre, eligieron el nombre de <em>Las Tribulaciones de Sara</em>, inspirado en la figura bíblica de Sara y en su fe. Así comenzó nuestra historia.</p></article>
+<article class="story-event"><time class="story-date">2008 – 2011</time><h2>Primeros años y una identidad propia</h2><p>La primera Cuaresma llegó en 2008. Con ilusión, las hermanas prepararon su primera casa y comenzaron a vivir juntas las tradiciones del pueblo. Durante los primeros años el grupo estuvo vinculado a Nuestro Padre Jesús de las Penas. Más adelante inició una etapa independiente, consolidando su organización y su identidad como grupo de mujeres.</p></article>
+<article class="story-event"><time class="story-date">2012 – 2013</time><h2>Unidas a María Santísima de la Victoria</h2><p>En 2012, las hermanas acordaron incorporarse a la Hermandad de Nuestro Padre Jesús en la Oración del Huerto y María Santísima de la Victoria. El 21 de septiembre de ese año quedó reconocida nuestra vinculación como primer grupo filial de picoruchos de María Santísima de la Victoria. En 2013 fuimos autorizadas como hermanas de Cabildo y comenzamos a acompañar a nuestra titular en la Estación de Penitencia del Miércoles Santo.</p></article>
+<article class="story-event"><time class="story-date">2017 – 2018</time><h2>Diez años de historia</h2><p>Diez años después de nuestra fundación, celebramos el X aniversario de Las Tribulaciones de Sara. Fue una ocasión para recordar los comienzos, compartir lo vivido y agradecer a todas las personas que habían formado parte de nuestro camino. Entre los actos conmemorativos destacó la presentación de una revista especial en febrero de 2018.</p><div class="story-card"><div class="tag">Revista conmemorativa</div><h3>Diez años de historia compartida</h3><p>En esta revista recogimos recuerdos y momentos de aquella primera década de Las Tribulaciones de Sara.</p><a class="btn" href="https://www.calameo.com/read/00455760097bc84cdcbfc" target="_blank" rel="noopener noreferrer">Leer nuestra revista</a></div></article>
+<article class="story-event"><time class="story-date">2023</time><h2>Un regalo para nuestra titular</h2><p>En 2023 conmemoramos los diez años desde nuestra incorporación como primer grupo filial de picoruchos de María Santísima de la Victoria. Para celebrar aquella vinculación, hicimos entrega a nuestra titular de un broche conmemorativo, diseñado y realizado en los talleres de Orfebrería Raúl Cejas.</p><p>La pieza, repujada y cincelada a mano en oro y plata y enriquecida con piedras de cristal encastadas, reúne algunos de los símbolos más significativos de la Cofradía: una palma, en representación de María Santísima de la Victoria; una rama de olivo, por Nuestro Padre Jesús en la Oración del Huerto; y una «V» de Victoria chapada en plata tras el anagrama de María.</p></article>
+<article class="story-event"><time class="story-date">Octubre de 2025</time><h2>Manos que salvan</h2><p>En colaboración con nuestra hermana Alicia Cosano, organizamos el taller <em>Manos que salvan</em>, dedicado a la RCP básica y a la maniobra de desobstrucción de la vía aérea por atragantamiento en población adulta. La formación comenzó con las propias hermanas y continuó con unas jornadas dirigidas a alrededor de treinta personas vinculadas a la Semana Santa, los cuarteles y las hermandades.</p></article>
+</section>
+<section class="story-ending"><div class="tag">Nuestra historia continúa · 2026</div><h2>Una nueva casa, la misma esencia</h2><p>En 2026 estrenamos nueva sede, situada en la calle San Sebastián, 27. Comienza así una nueva etapa entre nuevas paredes y en una nueva ubicación, pero con las mismas ganas de compartir juntas la Cuaresma y la Semana Santa, mantener vivas nuestras tradiciones y seguir creando recuerdos.</p><p>El cambio de casa no cambia lo que somos ni aquello que nos une. Nuestra historia no está escrita en las paredes, sino en las personas que la construyen cada día.</p></section>
 </main>
 <script src="/sw-register.js?v=20261113-02" defer></script></body></html>
