@@ -289,6 +289,11 @@ export const MIGRATIONS = [
       '{"total_real_centimos":1096288,"caja_nuria_centimos":56197,"caja_alejandra_centimos":20000,"caja_alejandra_estado":"estimacion","caja_esperada_centimos":79225,"diferencia_caja_centimos":15073,"efectivo_alejandra_para_cuadrar_centimos":23028,"nota":"Los 200,00 € de Alejandra son una estimación pendiente de recuento. El importe de 230,28 € es el necesario para cuadrar, no un efectivo confirmado."}'
       WHERE NOT EXISTS(SELECT 1 FROM tesoreria_cuadres WHERE fecha='2026-11-15' AND titulo='Recuento · 15 de noviembre de 2026')`
   ]},
+  { v: 24, sql: [
+    `ALTER TABLE noticias ADD COLUMN slug TEXT`,
+    `ALTER TABLE noticias ADD COLUMN alt TEXT`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS ux_noticias_tipo_slug ON noticias(tipo,slug) WHERE slug IS NOT NULL AND slug<>''`
+  ]},
 ];
 
 async function ensureColumn(db, table, column, definition) {
@@ -321,6 +326,28 @@ export async function ensureSchema(db) {
       await db.prepare("INSERT OR REPLACE INTO meta(clave,valor) VALUES('schema',?)").bind(String(m.v)).run();
       cur = m.v;
     }
+  }
+
+  // Completa slugs para publicaciones antiguas sin modificar sus identificadores.
+  etapa = 'backfill_slugs_publicaciones';
+  const pendientesSlug = await db.prepare("SELECT id,titulo,tipo FROM noticias WHERE slug IS NULL OR slug='' ORDER BY id").all();
+  for (const n of pendientesSlug.results || []) {
+    let slug = String(n.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-+/g, '-');
+    if (!slug) slug = 'publicacion';
+    if (slug.length > 60) {
+      const corte = slug.slice(0, 60), guion = corte.lastIndexOf('-');
+      slug = (guion > 0 ? corte.slice(0, guion) : corte).replace(/-+$/g, '') || 'publicacion';
+    }
+    const baseSlug = slug;
+    let intento = 0;
+    let colision = await db.prepare('SELECT id FROM noticias WHERE tipo=? AND slug=?').bind(n.tipo, slug).first();
+    while (colision) {
+      const sufijo = '-' + n.id + (intento ? '-' + intento : '');
+      slug = baseSlug.slice(0, 60 - sufijo.length).replace(/-+$/g, '') + sufijo;
+      intento++;
+      colision = await db.prepare('SELECT id FROM noticias WHERE tipo=? AND slug=?').bind(n.tipo, slug).first();
+    }
+    await db.prepare('UPDATE noticias SET slug=? WHERE id=?').bind(slug, n.id).run();
   }
 
   // Compatibilidad con tablas de sábados creadas por versiones anteriores.
