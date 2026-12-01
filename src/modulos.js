@@ -117,6 +117,49 @@ async function syncCargosHermanas(db) {
 export async function routeModulos(req, env, me, method, path, body) {
   let m;
 
+  // LIMPIEZA DEL CUARTEL: calendario anual y confirmación de realización.
+  if (path === '/api/modulos/limpieza' && method === 'GET') {
+    const anio = num(new URL(req.url).searchParams.get('anio') || new Date().getFullYear());
+    if (!Number.isInteger(anio) || anio < 2020 || anio > 2100) return E('Año no válido');
+    const [meses, hermanas] = await Promise.all([
+      rows(env.DB.prepare(`SELECT l.*,h.nombre realizada_por_nombre FROM limpieza_meses l LEFT JOIN hermanas h ON h.id=l.realizada_por WHERE l.anio=? ORDER BY l.mes`).bind(anio)),
+      rows(env.DB.prepare("SELECT id,nombre,estado,excluir_sorteo_limpieza FROM hermanas WHERE estado='Activa' ORDER BY nombre"))
+    ]);
+    return J({ anio, meses: meses.map(x=>({...x, hermanas: (()=>{try{return JSON.parse(x.hermanas_json||'[]')}catch{return []}})()})), hermanas: me.admin ? hermanas : undefined });
+  }
+  if (path === '/api/modulos/limpieza/sorteo' && method === 'POST') {
+    if (!me.admin) return E('Solo la administradora puede realizar el sorteo de limpieza',403);
+    const anio=num(body.anio);
+    if (!Number.isInteger(anio)||anio<2020||anio>2100) return E('Indica un año válido');
+    const participantes=await rows(env.DB.prepare("SELECT id,nombre FROM hermanas WHERE estado='Activa' AND excluir_sorteo_limpieza=0 ORDER BY id"));
+    if(participantes.length<2) return E('Se necesitan al menos dos hermanas participantes');
+    const meses=Array.from({length:12},(_,i)=>i+1).filter(m=>m!==4);
+    const barajadas=[...participantes].sort(()=>Math.random()-0.5);
+    const ops=[];
+    for(let i=0;i<meses.length;i++){
+      const pareja=[barajadas[(i*2)%barajadas.length],barajadas[(i*2+1)%barajadas.length]];
+      const anterior=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=?').bind(anio,meses[i]).first();
+      if(anterior) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='hermanas',hermanas_json=?,estado='pendiente',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(JSON.stringify(pareja.map(x=>({id:x.id,nombre:x.nombre}))),anterior.id));
+      else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json) VALUES(?,?,'hermanas',?)").bind(anio,meses[i],JSON.stringify(pareja.map(x=>({id:x.id,nombre:x.nombre})))));
+    }
+    const abril=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=4').bind(anio).first();
+    if(abril) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='limpiadora',hermanas_json='[]',estado='pendiente',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(abril.id));
+    else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json) VALUES(?,4,'limpiadora','[]')").bind(anio));
+    await env.DB.batch(ops);
+    return J({ok:true,anio,participantes:participantes.length,meses:meses.length});
+  }
+  if ((m=path.match(/^\/api\/modulos\/limpieza\/(\d+)\/realizada$/)) && method === 'POST') {
+    const fila=await env.DB.prepare('SELECT * FROM limpieza_meses WHERE id=?').bind(+m[1]).first();
+    if(!fila) return E('No se ha encontrado ese mes',404);
+    const lista=(()=>{try{return JSON.parse(fila.hermanas_json||'[]')}catch{return []}})();
+    if(!me.admin && !lista.some(x=>Number(x.id)===Number(me.id))) return E('Solo las hermanas asignadas pueden confirmar esta limpieza',403);
+    const realizada=body.realizada!==false;
+    await env.DB.prepare("UPDATE limpieza_meses SET estado=?,realizada_por=?,realizada_en=? WHERE id=?").bind(realizada?'realizada':'pendiente',realizada?me.id:null,realizada?"datetime('now')":null,+m[1]).run();
+    return J({ok:true,realizada});
+  }
+
+
+
   // LISTAS DE LA COMPRA: todas las hermanas pueden consultar y mantener las listas compartidas.
   if (path === '/api/modulos/compras' && method === 'GET') {
     const listas = await rows(env.DB.prepare(`SELECT l.*,h.nombre creado_por_nombre,
