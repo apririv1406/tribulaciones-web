@@ -683,11 +683,21 @@ export async function routeModulos(req, env, me, method, path, body) {
     return J({ ok: true, asignadas: ids.length });
   }
   if ((m = path.match(/^\/api\/modulos\/cocina\/(\d+)$/)) && (method === 'PUT' || method === 'DELETE')) {
-    if (!tes(me)) return E('No tienes permiso para modificar cocina', 403);
     const id = +m[1];
-    if (method === 'DELETE') { await env.DB.prepare('DELETE FROM turnos_cocina WHERE id=?').bind(id).run(); return J({ ok: true }); }
+    if (method === 'DELETE') {
+      if (!tes(me)) return E('No tienes permiso para modificar cocina', 403);
+      await env.DB.prepare('DELETE FROM turnos_cocina WHERE id=?').bind(id).run();
+      return J({ ok: true });
+    }
     const cur = await env.DB.prepare('SELECT * FROM turnos_cocina WHERE id=?').bind(id).first();
     if (!cur) return E('Turno no encontrado', 404);
+    const esTurnoAsignado = await env.DB.prepare('SELECT 1 FROM turnos_cocina_hermanas WHERE turno_id=? AND hermana_id=?').bind(id, me.id).first();
+    if (!tes(me) && !esTurnoAsignado) return E('Solo el turno asignado puede informar del menú', 403);
+    if (!tes(me)) {
+      if (Object.keys(body).some(k => k !== 'menu')) return E('Solo puedes modificar el menú de tu turno', 403);
+      await env.DB.prepare('UPDATE turnos_cocina SET menu=? WHERE id=?').bind(txt(body.menu, 1500) || null, id).run();
+      return J({ ok: true });
+    }
     const fecha = body.fecha !== undefined ? txt(body.fecha, 10) : cur.fecha;
     if (!isoDate(fecha)) return E('La fecha no es válida');
     const presupuesto = body.presupuesto !== undefined ? (body.presupuesto ? money(body.presupuesto) : null) : cur.presupuesto_centimos;
