@@ -348,10 +348,13 @@ async function vInicio() {
       : '';
     bloqueTesoreria =
       '<section class="sister-dashboard-card"><div class="tag">TESORERÍA</div><h2>Situación económica</h2>' +
-      '<div class="sister-dashboard-metrics">' + resumenSaldo +
-        '<div class="sister-dashboard-metric"><small>Pagos por revisar</small><b>' + pagosPorRevisar + '</b></div>' +
-        '<div class="sister-dashboard-metric"><small>Movimientos por revisar</small><b>' + (movimientosPorRevisar + ticketsPorRevisar) + '</b></div>' +
-      '</div><a href="#/tesoreria">Abrir tesorería <span>→</span></a></section>';
+      (tesoreria
+        ? '<div class="sister-dashboard-metrics">' + resumenSaldo +
+            '<div class="sister-dashboard-metric"><small>Pagos por revisar</small><b>' + pagosPorRevisar + '</b></div>' +
+            '<div class="sister-dashboard-metric"><small>Movimientos por revisar</small><b>' + (movimientosPorRevisar + ticketsPorRevisar) + '</b></div>' +
+          '</div>'
+        : '<p>No se ha podido cargar el resumen económico. Puedes consultar Tesorería directamente.</p>') +
+      '<a href="#/tesoreria">Abrir tesorería <span>→</span></a></section>';
   }
 
   const temporadaTitulo = temporadaCofrade ? 'En Cuaresma y Semana Santa' : 'Durante el resto del año';
