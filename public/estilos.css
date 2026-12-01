@@ -1849,3 +1849,14 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
  .zona #app .sister-dashboard-grid{grid-template-columns:1fr;gap:9px}
  .zona #app .sister-dashboard-card{padding:16px}
 }
+
+/* Accesos principales de Sábados de Romanos durante la temporada cofrade */
+.zona #app .sister-cofrade-primary{margin:0 0 24px}
+.zona #app .sister-cofrade-primary .sister-season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.zona #app .sister-cofrade-primary .sister-season-link{min-height:112px;justify-content:center;padding:19px}
+.zona #app .sister-cofrade-primary .sister-season-link b{font-size:17px}
+@media(max-width:760px){
+ .zona #app .sister-cofrade-primary .sister-season-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .zona #app .sister-cofrade-primary .sister-season-link{min-height:112px;padding:13px 11px}
+ .zona #app .sister-cofrade-primary .sister-season-link b{font-size:15px}
+}
