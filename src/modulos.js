@@ -12,8 +12,8 @@ const money = v => {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : NaN;
 };
 const rows = async q => (await q.all()).results || [];
-// Calcula la fecha del Domingo de Resurrección y el periodo de suspensión
-// de limpieza: desde Jueves Lardero (52 días antes) hasta Pascua, inclusive.
+// Calcula la fecha del Domingo de Resurrección y los meses que se suspenden
+// entre Jueves Lardero y Pascua. Abril se mantiene como servicio contratado.
 function periodoLimpieza(anio) {
   const a=anio%19,b=Math.floor(anio/100),c=anio%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3);
   const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
@@ -24,7 +24,7 @@ function periodoLimpieza(anio) {
   for(let n=0;n<12;n++){
     const inicio=new Date(Date.UTC(anio,n,1));
     const fin=new Date(Date.UTC(anio,n+1,0));
-    if(inicio<=pascua&&fin>=lardero) meses.push(n+1);
+    if(n+1!==4&&inicio<=pascua&&fin>=lardero) meses.push(n+1);
   }
   const iso=d=>d.toISOString().slice(0,10);
   return {meses,inicio:iso(lardero),fin:iso(pascua)};
