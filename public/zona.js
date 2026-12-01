@@ -1267,6 +1267,7 @@ const ACT = {
   'extra-add'() { const empty=$('#tes-extras-empty'); if(empty) empty.remove(); $('#tes-extras-rows').insertAdjacentHTML('beforeend',extraRow({})); },
   'extra-del'(el) { el.closest('.extra-row').remove(); },
 
+  'cuenta-pago-stop'() {},
   'cuenta-pago-open'() { PAGO_MODAL=true; render(); },
   'cuenta-pago-close'() { PAGO_MODAL=false; render(); },
   'rsvp-choice'(el) { const f = el.closest('form'); f.querySelector('[name=asiste]').value = el.dataset.value; f.querySelectorAll('[data-a=\"rsvp-choice\"]').forEach(b => { b.classList.remove('y','n'); b.setAttribute('aria-pressed',String(b===el)); }); el.classList.add(el.dataset.value === '1' ? 'y' : 'n'); actualizarResumenRSVP(f); },
