@@ -148,6 +148,47 @@ export async function routeModulos(req, env, me, method, path, body) {
     await env.DB.batch(ops);
     return J({ok:true,anio,participantes:participantes.length,meses:meses.length});
   }
+  if (path === '/api/modulos/limpieza/cargar-reparto-2026' && method === 'POST') {
+    if (!me.admin) return E('Solo la administradora puede cargar el reparto',403);
+    const asignaciones = [
+      { mes: 4, tipo: 'limpiadora', nombres: [], realizada: true },
+      { mes: 5, nombres: ['Laura Bascón','Alba'], realizada: true },
+      { mes: 6, nombres: ['Cristina Martín','Isabel'], realizada: true },
+      { mes: 7, nombres: ['Carmen Leyva','Lucía Quero'], realizada: true },
+      { mes: 8, nombres: [], realizada: false },
+      { mes: 9, nombres: ['Teresa','Beatriz'], realizada: true },
+      { mes: 10, nombres: ['Natalia','Nuria'], realizada: true },
+      { mes: 11, nombres: ['Cristina Morillo','María Esojo'], realizada: true },
+      { mes: 12, nombres: ['Laura Quero','Alejandra'], realizada: false }
+    ];
+    const todas = await rows(env.DB.prepare("SELECT id,nombre FROM hermanas"));
+    const resueltas = [];
+    for (const turno of asignaciones) {
+      const pareja = [];
+      for (const nombre of turno.nombres) {
+        const candidatos = todas.filter(h => String(h.nombre||'').toLocaleLowerCase('es').includes(nombre.toLocaleLowerCase('es')));
+        if (candidatos.length !== 1) return E(candidatos.length ? 'Hay más de una hermana que coincide con «'+nombre+'». No se ha cargado ningún turno.' : 'No se encuentra la hermana «'+nombre+'». No se ha cargado ningún turno.');
+        pareja.push({id:candidatos[0].id,nombre:candidatos[0].nombre});
+      }
+      resueltas.push({...turno, pareja});
+    }
+    const ops=[];
+    for (const turno of resueltas) {
+      const existente=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=2026 AND mes=?').bind(turno.mes).first();
+      const tipo=turno.tipo||'hermanas';
+      const json=JSON.stringify(turno.pareja);
+      if (existente) {
+        ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo=?,hermanas_json=?,estado=?,realizada_por=NULL,realizada_en=CASE WHEN ?=1 THEN datetime('now') ELSE NULL END WHERE id=?")
+          .bind(tipo,json,turno.realizada?'realizada':'pendiente',turno.realizada?1:0,existente.id));
+      } else {
+        ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json,estado,realizada_en) VALUES(?,?,?,?,?,CASE WHEN ?=1 THEN datetime('now') ELSE NULL END)")
+          .bind(2026,turno.mes,tipo,json,turno.realizada?'realizada':'pendiente',turno.realizada?1:0));
+      }
+    }
+    await env.DB.batch(ops);
+    return J({ok:true,anio:2026,meses:resueltas.length,asignaciones:resueltas.map(x=>({mes:x.mes,hermanas:x.pareja.map(h=>h.nombre),estado:x.realizada?'realizada':'pendiente'}))});
+  }
+
   if ((m=path.match(/^\/api\/modulos\/limpieza\/(\d+)\/realizada$/)) && method === 'POST') {
     const fila=await env.DB.prepare('SELECT * FROM limpieza_meses WHERE id=?').bind(+m[1]).first();
     if(!fila) return E('No se ha encontrado ese mes',404);
