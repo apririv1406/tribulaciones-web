@@ -466,7 +466,7 @@ export async function routeModulos(req, env, me, method, path, body) {
     if (!tes(me)) return E('No tienes permiso para realizar el sorteo', 403);
     const personas = num(body.personas_por_turno);
     if (![2, 3].includes(personas)) return E('El sorteo debe asignar 2 o 3 personas por turno');
-    const hermanas = await rows(env.DB.prepare("SELECT id FROM hermanas WHERE estado='Activa' ORDER BY id"));
+    const hermanas = await rows(env.DB.prepare("SELECT id FROM hermanas WHERE estado='Activa' AND excluir_sorteo_cocina=0 ORDER BY id"));
     if (hermanas.length < personas) return E('No hay suficientes hermanas activas para realizar el sorteo');
     const sabados = await rows(env.DB.prepare("SELECT id,fecha,titulo FROM sabados WHERE estado!='cancelado' AND fecha>=date('now') ORDER BY fecha,id"));
     if (!sabados.length) return E('No hay sábados futuros publicados para sortear');
