@@ -298,6 +298,10 @@ export const MIGRATIONS = [
     `ALTER TABLE hermanas ADD COLUMN excluir_sorteo_limpieza INTEGER NOT NULL DEFAULT 0 CHECK(excluir_sorteo_limpieza IN(0,1))`,
     `ALTER TABLE hermanas ADD COLUMN excluir_sorteo_cocina INTEGER NOT NULL DEFAULT 0 CHECK(excluir_sorteo_cocina IN(0,1))`
   ]},
+  { v: 26, sql: [
+    `CREATE TABLE IF NOT EXISTS limpieza_meses(id INTEGER PRIMARY KEY AUTOINCREMENT,anio INTEGER NOT NULL,mes INTEGER NOT NULL CHECK(mes BETWEEN 1 AND 12),tipo TEXT NOT NULL DEFAULT 'hermanas' CHECK(tipo IN('hermanas','limpiadora')),hermanas_json TEXT NOT NULL DEFAULT '[]',estado TEXT NOT NULL DEFAULT 'pendiente' CHECK(estado IN('pendiente','realizada')),realizada_por INTEGER REFERENCES hermanas(id),realizada_en TEXT,UNIQUE(anio,mes))`,
+    `CREATE INDEX IF NOT EXISTS ix_limpieza_anio_mes ON limpieza_meses(anio,mes)`
+  ]},
 ];
 
 async function ensureColumn(db, table, column, definition) {
