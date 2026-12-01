@@ -346,7 +346,6 @@ async function vInicio() {
         acceso('Calendario y eventos','Convivencias, reuniones y próximas actividades.','#/calendario'),
         acceso('Actas y juntas','Consulta convocatorias y documentación.','#/actas')
       ];
-  if (ME.tes || ME.admin) accesosTemporada.push(acceso('Tesorería','Consulta y gestiona la economía del cuartel.','#/tesoreria'));
 
   const bloqueAdministracion = ME.admin
     ? '<section class="sister-dashboard-card"><div class="tag">ADMINISTRACIÓN</div><h2>Gestión del cuartel</h2><p>Hermanas y cargos, eventos, sábados, cocina, limpieza y publicaciones.</p><a href="#/admin">Abrir administración <span>→</span></a></section>'
