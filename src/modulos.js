@@ -12,6 +12,24 @@ const money = v => {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : NaN;
 };
 const rows = async q => (await q.all()).results || [];
+// Calcula la fecha del Domingo de Resurrección y el periodo de suspensión
+// de limpieza: desde Jueves Lardero (52 días antes) hasta Pascua, inclusive.
+function periodoLimpieza(anio) {
+  const a=anio%19,b=Math.floor(anio/100),c=anio%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3);
+  const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  const pascua=new Date(Date.UTC(anio,mes-1,dia));
+  const lardero=new Date(pascua.getTime()-52*86400000);
+  const meses=[];
+  for(let n=0;n<12;n++){
+    const inicio=new Date(Date.UTC(anio,n,1));
+    const fin=new Date(Date.UTC(anio,n+1,0));
+    if(inicio<=pascua&&fin>=lardero) meses.push(n+1);
+  }
+  const iso=d=>d.toISOString().slice(0,10);
+  return {meses,inicio:iso(lardero),fin:iso(pascua)};
+}
+
 
 export async function generarCuotasMensuales(db, fecha = new Date()) {
   if (fecha.getUTCDate() !== 1) return { generadas: 0, configurada: true, omitida: 'No es día 1' };
@@ -121,11 +139,12 @@ export async function routeModulos(req, env, me, method, path, body) {
   if (path === '/api/modulos/limpieza' && method === 'GET') {
     const anio = num(new URL(req.url).searchParams.get('anio') || new Date().getFullYear());
     if (!Number.isInteger(anio) || anio < 2020 || anio > 2100) return E('Año no válido');
+    const periodo=periodoLimpieza(anio);
     const [meses, hermanas] = await Promise.all([
       rows(env.DB.prepare(`SELECT l.*,h.nombre realizada_por_nombre FROM limpieza_meses l LEFT JOIN hermanas h ON h.id=l.realizada_por WHERE l.anio=? ORDER BY l.mes`).bind(anio)),
       rows(env.DB.prepare("SELECT id,nombre,estado,excluir_sorteo_limpieza FROM hermanas WHERE estado='Activa' ORDER BY nombre"))
     ]);
-    return J({ anio, meses: meses.map(x=>({...x, hermanas: (()=>{try{return JSON.parse(x.hermanas_json||'[]')}catch{return []}})()})), hermanas: me.admin ? hermanas : undefined });
+    return J({ anio, periodo_limpieza:periodo, meses: meses.map(x=>({...x, hermanas: (()=>{try{return JSON.parse(x.hermanas_json||'[]')}catch{return []}})()})), hermanas: me.admin ? hermanas : undefined });
   }
   if (path === '/api/modulos/limpieza/sorteo' && method === 'POST') {
     if (!me.admin) return E('Solo la administradora puede realizar el sorteo de limpieza',403);
@@ -133,20 +152,28 @@ export async function routeModulos(req, env, me, method, path, body) {
     if (!Number.isInteger(anio)||anio<2020||anio>2100) return E('Indica un año válido');
     const participantes=await rows(env.DB.prepare("SELECT id,nombre FROM hermanas WHERE estado='Activa' AND excluir_sorteo_limpieza=0 ORDER BY id"));
     if(participantes.length<2) return E('Se necesitan al menos dos hermanas participantes');
-    const meses=Array.from({length:12},(_,i)=>i+1).filter(m=>m!==4);
+    const periodo=periodoLimpieza(anio);
+    const meses=Array.from({length:12},(_,i)=>i+1).filter(m=>m!==4&&!periodo.meses.includes(m));
     const barajadas=[...participantes].sort(()=>Math.random()-0.5);
     const ops=[];
+    for(const mes of periodo.meses){
+      const anterior=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=?').bind(anio,mes).first();
+      if(anterior) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='suspendida',hermanas_json='[]',estado='suspendida',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(anterior.id));
+      else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json,estado) VALUES(?,?,'suspendida','[]','suspendida')").bind(anio,mes));
+    }
     for(let i=0;i<meses.length;i++){
       const pareja=[barajadas[(i*2)%barajadas.length],barajadas[(i*2+1)%barajadas.length]];
       const anterior=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=?').bind(anio,meses[i]).first();
       if(anterior) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='hermanas',hermanas_json=?,estado='pendiente',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(JSON.stringify(pareja.map(x=>({id:x.id,nombre:x.nombre}))),anterior.id));
       else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json) VALUES(?,?,'hermanas',?)").bind(anio,meses[i],JSON.stringify(pareja.map(x=>({id:x.id,nombre:x.nombre})))));
     }
-    const abril=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=4').bind(anio).first();
-    if(abril) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='limpiadora',hermanas_json='[]',estado='pendiente',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(abril.id));
-    else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json) VALUES(?,4,'limpiadora','[]')").bind(anio));
+    if(!periodo.meses.includes(4)){
+      const abril=await env.DB.prepare('SELECT id FROM limpieza_meses WHERE anio=? AND mes=4').bind(anio).first();
+      if(abril) ops.push(env.DB.prepare("UPDATE limpieza_meses SET tipo='limpiadora',hermanas_json='[]',estado='pendiente',realizada_por=NULL,realizada_en=NULL WHERE id=?").bind(abril.id));
+      else ops.push(env.DB.prepare("INSERT INTO limpieza_meses(anio,mes,tipo,hermanas_json) VALUES(?,4,'limpiadora','[]')").bind(anio));
+    }
     await env.DB.batch(ops);
-    return J({ok:true,anio,participantes:participantes.length,meses:meses.length});
+    return J({ok:true,anio,participantes:participantes.length,meses:meses.length,meses_suspendidos:periodo.meses,desde:periodo.inicio,hasta:periodo.fin});
   }
   if (path === '/api/modulos/limpieza/intercambiar' && method === 'POST') {
     if (!me.admin) return E('Solo la administradora puede intercambiar turnos',403);
@@ -176,6 +203,7 @@ export async function routeModulos(req, env, me, method, path, body) {
   if ((m=path.match(/^\/api\/modulos\/limpieza\/(\d+)\/realizada$/)) && method === 'POST') {
     const fila=await env.DB.prepare('SELECT * FROM limpieza_meses WHERE id=?').bind(+m[1]).first();
     if(!fila) return E('No se ha encontrado ese mes',404);
+    if(fila.tipo==='suspendida'||fila.estado==='suspendida') return E('Este mes está suspendido por el periodo de Cuaresma y Semana Santa');
     const lista=(()=>{try{return JSON.parse(fila.hermanas_json||'[]')}catch{return []}})();
     if(!me.admin && !lista.some(x=>Number(x.id)===Number(me.id))) return E('Solo las hermanas asignadas pueden confirmar esta limpieza',403);
     const realizada=body.realizada!==false;
