@@ -1881,6 +1881,6 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
 .zona #app .sister-treasury-pending{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .zona #app .sister-treasury-item{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--ln);border-radius:11px;min-width:0}
 .zona #app .sister-treasury-item strong{color:var(--dk);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
-.zona #app .sister-treasury-link{display:flex!important;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin-top:13px!important;padding:11px 13px;border:1px solid var(--ln);border-radius:10px}
-.zona #app .sister-treasury-link span:last-child{font-size:19px}
+.zona #app .sister-treasury-link{display:inline-flex!important;align-items:center;justify-content:flex-start;width:auto;box-sizing:border-box;gap:8px;margin-top:15px!important;padding:0;border:0;border-radius:0}
+.zona #app .sister-treasury-link span:last-child{font-size:17px}
 @media(max-width:760px){.zona #app .sister-treasury-card{padding:16px}.zona #app .sister-treasury-pending{gap:8px}.zona #app .sister-treasury-item{padding:11px 10px}.zona #app .sister-treasury-item small{font-size:10px}}
