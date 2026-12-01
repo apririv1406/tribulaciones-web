@@ -1820,3 +1820,32 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
     padding:9px 2px;
   }
 }
+
+
+/* Inicio personalizado y accesos por temporada */
+.zona #app .sister-season-section{margin:2px 0 28px}
+.zona #app .sister-season-section>h2{margin:4px 0 6px;font-size:27px}
+.zona #app .sister-season-section>p{margin:0 0 15px;color:var(--mu);font-size:13px;line-height:1.5}
+.zona #app .sister-season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.zona #app .sister-season-link{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:86px;padding:16px 17px;border:1px solid var(--ln);border-radius:15px;background:var(--pa);color:var(--tx);text-decoration:none;transition:border-color .18s,transform .18s,box-shadow .18s}
+.zona #app .sister-season-link:hover{border-color:var(--go);transform:translateY(-2px);box-shadow:0 7px 18px rgba(59,44,28,.07)}
+.zona #app .sister-season-link b{color:var(--dk);font-size:15px}
+.zona #app .sister-season-link span{color:var(--mu);font-size:12px;line-height:1.4}
+.zona #app .sister-account-card .sister-status-money{font-size:32px}
+.zona #app .sister-dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 25px}
+.zona #app .sister-dashboard-card{min-width:0;padding:18px 20px;border:1px solid var(--ln);border-radius:16px;background:var(--pa);box-shadow:0 5px 18px rgba(59,44,28,.04)}
+.zona #app .sister-dashboard-card h2{margin:4px 0 7px;color:var(--dk);font:700 22px "Cormorant Garamond",Georgia,serif}
+.zona #app .sister-dashboard-card>p{margin:0;color:var(--mu);font-size:12px;line-height:1.5}
+.zona #app .sister-dashboard-card>a{display:inline-flex;align-items:center;gap:8px;margin-top:15px;color:var(--gd);font-size:12px;font-weight:700;text-decoration:none}
+.zona #app .sister-dashboard-card>a span{font-size:17px}
+.zona #app .sister-dashboard-metrics{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px}
+.zona #app .sister-dashboard-metric{display:flex;flex-direction:column;gap:3px}
+.zona #app .sister-dashboard-metric small{color:var(--mu);font-size:10px}
+.zona #app .sister-dashboard-metric b{color:var(--dk);font-size:17px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .zona #app .sister-season-section>h2{font-size:24px}
+ .zona #app .sister-season-grid{grid-template-columns:1fr;gap:8px}
+ .zona #app .sister-season-link{min-height:0;padding:14px}
+ .zona #app .sister-dashboard-grid{grid-template-columns:1fr;gap:9px}
+ .zona #app .sister-dashboard-card{padding:16px}
+}
