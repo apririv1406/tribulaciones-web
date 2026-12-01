@@ -427,8 +427,8 @@ async function admin(req, env, me, m, p, b) {
     return J({ ok: true });
   }
   if (m === 'GET' && p === '/api/admin/hermanas') {
-    const rs = (await env.DB.prepare("SELECT h.id,h.nombre,h.email,h.telefono,h.cargo_id,c.nombre cargo,h.estado,h.es_admin,h.anio_entrada,h.visible_web,h.foto_id,h.pass_hash IS NOT NULL tiene_pass,h.invitada,h.ultimo_acceso FROM hermanas h LEFT JOIN cargos c ON c.id=h.cargo_id ORDER BY h.estado='Baja',h.nombre").all()).results;
-    return J(rs.map(x => ({ id: x.id, nombre: x.nombre, email: x.email, telefono: x.telefono || '', cargo_id: x.cargo_id, cargo: x.cargo, estado: x.estado, es_admin: !!x.es_admin, anio_entrada: x.anio_entrada, visible_web: !!x.visible_web, foto: x.foto_id, cuenta: cuentaDe(x) })));
+    const rs = (await env.DB.prepare("SELECT h.id,h.nombre,h.email,h.telefono,h.cargo_id,c.nombre cargo,h.estado,h.es_admin,h.anio_entrada,h.visible_web,h.foto_id,h.excluir_sorteo_limpieza,h.excluir_sorteo_cocina,h.pass_hash IS NOT NULL tiene_pass,h.invitada,h.ultimo_acceso FROM hermanas h LEFT JOIN cargos c ON c.id=h.cargo_id ORDER BY h.estado='Baja',h.nombre").all()).results;
+    return J(rs.map(x => ({ id: x.id, nombre: x.nombre, email: x.email, telefono: x.telefono || '', cargo_id: x.cargo_id, cargo: x.cargo, estado: x.estado, es_admin: !!x.es_admin, anio_entrada: x.anio_entrada, visible_web: !!x.visible_web, foto: x.foto_id, excluir_sorteo_limpieza: !!x.excluir_sorteo_limpieza, excluir_sorteo_cocina: !!x.excluir_sorteo_cocina, cuenta: cuentaDe(x) })));
   }
   if (m === 'POST' && p === '/api/admin/hermanas') return crearHermana(env, b);
   if (m === 'PUT' && (r = p.match(/^\/api\/admin\/hermanas\/(\d+)$/))) return editarHermana(env, +r[1], b);
@@ -495,8 +495,10 @@ async function editarHermana(env, id, b) {
   const cargo = b.cargo_id !== undefined ? (b.cargo_id ? +b.cargo_id : null) : cur.cargo_id;
   const anio = b.anio_entrada !== undefined ? (b.anio_entrada ? +b.anio_entrada : null) : cur.anio_entrada;
   const vis = b.visible_web !== undefined ? (b.visible_web ? 1 : 0) : cur.visible_web;
+  const excluirLimpieza = b.excluir_sorteo_limpieza !== undefined ? (b.excluir_sorteo_limpieza ? 1 : 0) : Number(cur.excluir_sorteo_limpieza || 0);
+  const excluirCocina = b.excluir_sorteo_cocina !== undefined ? (b.excluir_sorteo_cocina ? 1 : 0) : Number(cur.excluir_sorteo_cocina || 0);
   try {
-    await env.DB.prepare('UPDATE hermanas SET nombre=?,email=?,telefono=?,cargo_id=?,estado=?,es_admin=?,anio_entrada=?,visible_web=?,foto_id=? WHERE id=?').bind(nombre, email, telefono, cargo, estado, esAdmin, anio, vis, foto, id).run();
+    await env.DB.prepare('UPDATE hermanas SET nombre=?,email=?,telefono=?,cargo_id=?,estado=?,es_admin=?,anio_entrada=?,visible_web=?,foto_id=?,excluir_sorteo_limpieza=?,excluir_sorteo_cocina=? WHERE id=?').bind(nombre, email, telefono, cargo, estado, esAdmin, anio, vis, foto, excluirLimpieza, excluirCocina, id).run();
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) return E('Ese correo ya está registrado', 409);
     throw e;
