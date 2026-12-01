@@ -1869,3 +1869,18 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
 .zona #app .sister-menu-content{color:var(--tx);font-size:14px;line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}
 .zona #app .sister-menu-card .sister-status-link{margin-top:13px}
 @media(max-width:760px){.zona #app .sister-menu-card{padding:16px}}
+
+/* Resumen de tesorería más visual en el inicio */
+.zona #app .sister-treasury-card{padding:19px 21px}
+.zona #app .sister-treasury-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zona #app .sister-treasury-alert{padding:5px 9px;border-radius:20px;background:rgba(166,112,45,.12);color:#94652f;font-size:11px;font-weight:700}
+.zona #app .sister-treasury-card h2{margin:5px 0 13px}
+.zona #app .sister-treasury-balance{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:12px;background:var(--sf,rgba(125,105,72,.08))}
+.zona #app .sister-treasury-balance small,.zona #app .sister-treasury-item small{color:var(--mu);font-size:11px}
+.zona #app .sister-treasury-balance strong{color:var(--dk);font-size:clamp(25px,3vw,32px);line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.zona #app .sister-treasury-pending{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.zona #app .sister-treasury-item{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--ln);border-radius:11px;min-width:0}
+.zona #app .sister-treasury-item strong{color:var(--dk);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.zona #app .sister-treasury-link{display:flex!important;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin-top:13px!important;padding:11px 13px;border:1px solid var(--ln);border-radius:10px}
+.zona #app .sister-treasury-link span:last-child{font-size:19px}
+@media(max-width:760px){.zona #app .sister-treasury-card{padding:16px}.zona #app .sister-treasury-pending{gap:8px}.zona #app .sister-treasury-item{padding:11px 10px}.zona #app .sister-treasury-item small{font-size:10px}}
