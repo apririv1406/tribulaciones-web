@@ -294,6 +294,10 @@ export const MIGRATIONS = [
     `ALTER TABLE noticias ADD COLUMN alt TEXT`,
     `CREATE UNIQUE INDEX IF NOT EXISTS ux_noticias_tipo_slug ON noticias(tipo,slug) WHERE slug IS NOT NULL AND slug<>''`
   ]},
+  { v: 25, sql: [
+    `ALTER TABLE hermanas ADD COLUMN excluir_sorteo_limpieza INTEGER NOT NULL DEFAULT 0 CHECK(excluir_sorteo_limpieza IN(0,1))`,
+    `ALTER TABLE hermanas ADD COLUMN excluir_sorteo_cocina INTEGER NOT NULL DEFAULT 0 CHECK(excluir_sorteo_cocina IN(0,1))`
+  ]},
 ];
 
 async function ensureColumn(db, table, column, definition) {
