@@ -142,7 +142,7 @@ const menuGroups = () => {
   const admin = !!ME_REAL?.admin && !VISTA_HERMANA;
   const groups = [
     { title: 'Inicio', links: [['#/', 'Resumen']] },
-    { title: 'Gestión', links: [['#/calendario', 'Calendario'], ['#/sabados', 'Sábados y asistencia'], ['#/cocina', 'Cocina'], ['#/compras', 'Lista de la compra'], ...(admin ? [['#/admin/eventos', 'Otros eventos']] : []), ] },
+    { title: 'Gestión', links: [['#/calendario', 'Calendario'], ['#/sabados', 'Sábados y asistencia'], ['#/cocina', 'Cocina'], ['#/limpieza', 'Limpieza del cuartel'], ['#/compras', 'Lista de la compra'], ...(admin ? [['#/admin/eventos', 'Otros eventos']] : []), ] },
   ];
   if (admin) groups.push({ title: 'Hermanas', links: [['#/admin/hermanas', 'Hermanas y cargos']] });
   if (ME.tes || admin) groups.push({ title: 'Tesorería', links: [['#/tesoreria', 'Tesorería y cuotas']] });
@@ -535,6 +535,15 @@ async function vCompras() {
   </div>`);
 }
 
+async function vLimpieza(esAdmin = !!ME.admin) {
+  const anio=Number(new URLSearchParams(location.hash.split('?')[1]||'').get('anio'))||new Date().getFullYear();
+  const d=await api('GET','/modulos/limpieza?anio='+anio);
+  const nombres=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const meses=Array.from({length:12},(_,i)=>d.meses.find(x=>Number(x.mes)===i+1)||{id:null,mes:i+1,tipo:i===3?'limpiadora':'hermanas',hermanas:[],estado:'pendiente'});
+  const filas=meses.map(x=>{const esLimpiadora=x.tipo==='limpiadora';const asignadas=(x.hermanas||[]).map(h=>esc(h.nombre)).join(' y ');const puede=esAdmin||((x.hermanas||[]).some(h=>Number(h.id)===Number(ME.id)));return '<article class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;align-items:center"><div><div class="tag">'+nombres[x.mes-1]+'</div><b>'+(esLimpiadora?'Servicio de limpieza contratado':(asignadas||'Pendiente de sorteo'))+'</b></div><span class="pill '+(x.estado==='realizada'?'ok':'')+'">'+(x.estado==='realizada'?'Realizada':'Pendiente')+'</span></div>'+(x.estado==='realizada'?'<p class="mu" style="margin-top:8px">Confirmada por '+esc(x.realizada_por_nombre||'una hermana')+'</p>':(puede&&x.id?'<button type="button" class="chip on" style="margin-top:10px" data-a="limpieza-realizada" data-id="'+x.id+'">Marcar como realizada</button>':''))+'</article>';}).join('');
+  const admin=esAdmin?'<div class="card" style="margin-bottom:14px"><h3>Preparar sorteo anual</h3><p class="mu">El sorteo utiliza únicamente hermanas activas no excluidas de limpieza. Abril queda reservado para el servicio contratado.</p><form data-f="limpieza-sorteo"><label class="fl">Año</label><input class="t" name="anio" type="number" min="2020" max="2100" value="'+anio+'" required><button class="btn" style="margin-top:12px">Realizar sorteo</button></form></div>':'';
+  return shell(adm(esAdmin?'limpieza':'eventos',admin+'<div class="row" style="justify-content:space-between;align-items:center;margin:10px 0 16px"><h2 style="margin:0">Limpieza del cuartel</h2><span class="pill">'+anio+'</span></div>'+filas));
+}
 async function vCocina() {
   const [d, sabados] = await Promise.all([
     api('GET', '/modulos/cocina'),
@@ -1083,7 +1092,7 @@ function rowHer(h, cs) {
   return `<form class="card" data-f="her-save" data-id="${h.id}" data-search="${esc([h.nombre,h.email,h.telefono,cs.find(c=>Number(c.id)===Number(h.cargo_id))?.nombre,h.estado].filter(Boolean).join(' '))}" style="margin-bottom:12px${h.estado==='Baja'?';opacity:.65':''}">
   <div class="row" style="align-items:flex-end"><div style="flex:2 1 190px">${campo('nombre','Nombre','required value="'+esc(h.nombre)+'"')}</div><div style="flex:2 1 200px">${campo('email','Correo','type="email" value="'+esc(h.email||'')+'"')}</div><div style="flex:2 1 190px">${campo('telefono','WhatsApp','type="tel" placeholder="+34 600 000 000" value="'+esc(h.telefono||'')+'"')}</div><div style="flex:1 1 145px"><label class="fl">Cargo</label><select class="t" name="cargo_id">${cs.map(c=>`<option value="${c.id}" ${c.id===h.cargo_id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div><div style="flex:1 1 115px"><label class="fl">Estado</label><select class="t" name="estado">${['Activa','Pasiva','Baja'].map(e=>`<option ${e===h.estado?'selected':''}>${e}</option>`).join('')}</select></div><div style="flex:0 0 110px">${campo('anio_entrada','Año de entrada','type="number" min="1900" max="2100" value="'+(h.anio_entrada||'')+'"')}</div></div>
   <div class="row" style="align-items:center;margin-top:12px"><div class="av" style="margin:0;width:56px;height:56px;font-size:18px">${h.foto?`<img src="/media/${h.foto}" alt="">`:iniciales(h.nombre)}</div><div style="flex:1 1 200px"><label class="fl">Foto</label><input type="file" name="foto" accept="image/*" style="font-size:13px"></div>${h.foto?`<button type="button" class="chip" data-a="her-quitar-foto" data-id="${h.id}">Quitar foto</button>`:''}<label class="mu" style="font-size:13px"><input type="checkbox" name="visible_web" ${h.visible_web?'checked':''}> Aparece en la web</label><label class="mu" style="font-size:13px"><input type="checkbox" name="es_admin" ${h.es_admin?'checked':''}> Administradora</label></div>
-  <div class="row" style="align-items:center;margin-top:14px"><button class="btn" style="padding:9px 20px">Guardar</button><span class="pill ${h.cuenta==='activa'?'ok':''}">${CUENTA[h.cuenta]}</span>${puedeInvitar?(h.cuenta==='activa'?`<button type="button" class="chip" data-a="her-reset" data-id="${h.id}">Restablecer contraseña por WhatsApp</button>`:`<button type="button" class="chip" data-a="her-invitar" data-id="${h.id}">${h.cuenta==='invitada'?'Reenviar bienvenida por WhatsApp':'Enviar bienvenida por WhatsApp'}</button>`):''}</div><div class="row" style="align-items:center;margin-top:12px;gap:8px"><span class="mu" style="font-size:13px;flex:1 1 100%">Participación en sorteos (independientes)</span><button type="button" class="chip ${h.excluir_sorteo_limpieza?'':'on'}" data-a="her-sorteo-toggle" data-id="${h.id}" data-tipo="limpieza">${h.excluir_sorteo_limpieza?'Incluir en limpieza':'Excluir del sorteo de limpieza'}</button><button type="button" class="chip ${h.excluir_sorteo_cocina?'':'on'}" data-a="her-sorteo-toggle" data-id="${h.id}" data-tipo="cocina">${h.excluir_sorteo_cocina?'Incluir en cocina':'Excluir del sorteo de cocina'}</button></div></form>`;
+  <div class="row" style="align-items:center;margin-top:14px"><button class="btn" style="padding:9px 20px">Guardar</button><span class="pill ${h.cuenta==='activa'?'ok':''}">${CUENTA[h.cuenta]}</span>${puedeInvitar?(h.cuenta==='activa'?`<button type="button" class="chip" data-a="her-reset" data-id="${h.id}">Restablecer contraseña por WhatsApp</button>`:`<button type="button" class="chip" data-a="her-invitar" data-id="${h.id}">${h.cuenta==='invitada'?'Reenviar bienvenida por WhatsApp':'Enviar bienvenida por WhatsApp'}</button>`):''}</div><div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px"><span class="mu" style="font-size:13px;width:100%">Participación en sorteos (independientes)</span><label class="mu" style="font-size:13px"><input type="checkbox" name="excluir_sorteo_limpieza" ${h.excluir_sorteo_limpieza?'checked':''}> Excluir del sorteo de limpieza</label><label class="mu" style="font-size:13px"><input type="checkbox" name="excluir_sorteo_cocina" ${h.excluir_sorteo_cocina?'checked':''}> Excluir del sorteo de turnos de cocina</label></div></form>`;
 }
 
 /* ---------- acciones ---------- */
@@ -1099,9 +1108,10 @@ const FORM = {
     await api('POST','/perfil',b);
     ME_REAL=await api('GET','/me'); aplicarVista(); toast('Perfil actualizado'); render();
   },
+  async 'limpieza-sorteo'(f,d) { const anio=Number(d.get('anio')); if(!await confirmarAccion('Se generará el calendario de limpieza de '+anio+' y se sustituirán las asignaciones de ese año. ¿Quieres continuar?','Realizar sorteo'))return; const r=await api('POST','/modulos/limpieza/sorteo',{anio}); toast('Sorteo creado: '+r.participantes+' hermanas participantes'); render(); },
   async 'her-new'(f, d) { await api('POST', '/admin/hermanas', { nombre: d.get('nombre'), email: d.get('email'), cargo_id: +d.get('cargo_id'), anio_entrada: d.get('anio_entrada') || null, visible_web: d.get('visible_web')==='on' }); toast('Hermana añadida'); render(); },
   async 'her-save'(f, d) {
-    const b = { nombre: d.get('nombre'), email: d.get('email'), telefono: d.get('telefono'), cargo_id: +d.get('cargo_id'), estado: d.get('estado'), anio_entrada: d.get('anio_entrada') ? +d.get('anio_entrada') : null, visible_web: !!d.get('visible_web'), es_admin: !!d.get('es_admin') };
+    const b = { nombre: d.get('nombre'), email: d.get('email'), telefono: d.get('telefono'), cargo_id: +d.get('cargo_id'), estado: d.get('estado'), anio_entrada: d.get('anio_entrada') ? +d.get('anio_entrada') : null, visible_web: !!d.get('visible_web'), es_admin: !!d.get('es_admin'), excluir_sorteo_limpieza: f.querySelector('[name=excluir_sorteo_limpieza]')?.checked ?? false, excluir_sorteo_cocina: f.querySelector('[name=excluir_sorteo_cocina]')?.checked ?? false };
     const fl = d.get('foto'); if (fl && fl.size) b.foto = await reducir(fl, 480);
     await api('PUT', '/admin/hermanas/' + f.dataset.id, b); toast('Guardado'); render();
   },
@@ -1193,7 +1203,7 @@ const ACT = {
   'tes-mov-close'() { TES_MOV_MODAL=false; TES_EDIT_MOV_ID=null; TES_TRANSFER_MODAL=false; render(); },
   'tes-fixed-open'() { TES_NEW_FIXED_MODAL=true; render(); },
   'tes-fixed-close'() { TES_NEW_FIXED_MODAL=false; render(); },
-  async 'her-sorteo-toggle'(el) { const tipo=el.dataset.tipo; if(!['limpieza','cocina'].includes(tipo)) return; const hs=await api('GET','/admin/hermanas'); const h=hs.find(x=>Number(x.id)===Number(el.dataset.id)); if(!h) throw new Error('No se ha encontrado la hermana'); const campo=tipo==='limpieza'?'excluir_sorteo_limpieza':'excluir_sorteo_cocina'; await api('PUT','/admin/hermanas/'+h.id,{[campo]:!h[campo]}); toast((!h[campo]?'Excluida del':'Incluida en el')+' sorteo de '+tipo); render(); },
+  async 'limpieza-realizada'(el) { if(!await confirmarAccion('¿Confirmas que la limpieza de este mes ya se ha realizado?','Confirmar limpieza'))return; await api('POST','/modulos/limpieza/'+el.dataset.id+'/realizada',{realizada:true}); toast('Limpieza marcada como realizada'); render(); },
   async 'her-publicar-activas'() { if(!await confirmarAccion('Se mostrarán en la web los nombres de todas las hermanas cuyo estado sea Activa. ¿Quieres continuar?','Publicar hermanas'))return; await api('POST','/admin/hermanas/publicar-activas',{}); toast('Hermanas activas visibles en la web'); render(); },
   'cal-prev'() { CAL_MES=new Date(CAL_MES.getFullYear(),CAL_MES.getMonth()-1,1); render(); },
   'cal-next'() { CAL_MES=new Date(CAL_MES.getFullYear(),CAL_MES.getMonth()+1,1); render(); },
@@ -1453,6 +1463,7 @@ async function render() {
     if (h === '#/sabados') return await vSabados();
     if (h === '#/cuenta') return await vCuenta();
     if (h === '#/cocina') return await vCocina();
+    if (h === '#/limpieza') return await vLimpieza();
     if (h === '#/compras') return await vCompras();
     if (h === '#/actas') return await vActas();
     if (h === '#/tesoreria') return ME.admin || ME.tes ? await vTesoreria() : await vInicio();
