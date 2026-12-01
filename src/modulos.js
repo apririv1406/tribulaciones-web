@@ -154,7 +154,7 @@ export async function routeModulos(req, env, me, method, path, body) {
     const lista=(()=>{try{return JSON.parse(fila.hermanas_json||'[]')}catch{return []}})();
     if(!me.admin && !lista.some(x=>Number(x.id)===Number(me.id))) return E('Solo las hermanas asignadas pueden confirmar esta limpieza',403);
     const realizada=body.realizada!==false;
-    await env.DB.prepare("UPDATE limpieza_meses SET estado=?,realizada_por=?,realizada_en=? WHERE id=?").bind(realizada?'realizada':'pendiente',realizada?me.id:null,realizada?"datetime('now')":null,+m[1]).run();
+    await env.DB.prepare("UPDATE limpieza_meses SET estado=?,realizada_por=?,realizada_en=CASE WHEN ?=1 THEN datetime('now') ELSE NULL END WHERE id=?").bind(realizada?'realizada':'pendiente',realizada?me.id:null,realizada?1:0,+m[1]).run();
     return J({ok:true,realizada});
   }
 
