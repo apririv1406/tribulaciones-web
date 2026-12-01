@@ -256,13 +256,17 @@ async function vInicio() {
     api('GET', '/modulos/cuenta'),
     api('GET', '/modulos/eventos')
   ];
+  if (temporadaCofrade) consultas.push(api('GET', '/modulos/cocina'));
   if (ME.admin || ME.tes) consultas.push(api('GET', '/modulos/tesoreria'));
 
   const resultados = await Promise.allSettled(consultas);
   const sabados = resultados[0].status === 'fulfilled' ? resultados[0].value : [];
   const cuenta = resultados[1].status === 'fulfilled' ? resultados[1].value : null;
   const eventos = resultados[2].status === 'fulfilled' ? resultados[2].value : [];
-  const tesoreria = resultados[3]?.status === 'fulfilled' ? resultados[3].value : null;
+  let indiceConsulta = 3;
+  const cocina = temporadaCofrade && resultados[indiceConsulta]?.status === 'fulfilled' ? resultados[indiceConsulta].value : null;
+  if (temporadaCofrade) indiceConsulta++;
+  const tesoreria = (ME.admin || ME.tes) && resultados[indiceConsulta]?.status === 'fulfilled' ? resultados[indiceConsulta].value : null;
 
   const proximosEventos = eventos
     .filter(x => x.estado === 'publicado' && x.fecha >= fechaISOlocal(new Date()))
@@ -276,6 +280,12 @@ async function vInicio() {
     : '';
   const asistencia = siguiente
     ? (siguiente.mi_asistencia == null ? 'Aún no has confirmado tu asistencia' : Number(siguiente.mi_asistencia) === 1 ? 'Has confirmado que vas' : 'Has indicado que no asistirás')
+    : '';
+  const menuSiguiente = temporadaCofrade && siguiente && cocina
+    ? (cocina.turnos || []).find(t => t.fecha === siguiente.fecha && String(t.menu || '').trim())
+    : null;
+  const bloqueMenuSabado = menuSiguiente
+    ? '<section class="sister-menu-card"><div class="sister-status-heading"><span>MENÚ DEL SÁBADO</span></div><div class="sister-menu-date">' + esc(fechaSiguiente) + '</div><div class="sister-menu-content">' + esc(menuSiguiente.menu) + '</div><a href="#/cocina" class="sister-status-link">Ver cocina <span>→</span></a></section>'
     : '';
 
   const cuotasPendientes = cuenta
@@ -388,6 +398,7 @@ async function vInicio() {
         '<div class="lardero-timer" data-lardero-contador aria-live="off"></div>' +
       '</section>' +
       bloqueAccesosCofradia +
+      bloqueMenuSabado +
       '<section class="sister-home-status" aria-label="Tu información">' +
         tarjetaCuenta + tarjetaActividad +
       '</section>' +
@@ -673,7 +684,7 @@ async function vCocina() {
     ${cambioTurnoMarkup(t,miTurno,disponibles,cambiosTurno,d.turnos,d.asignaciones)}
     ${alergiasTurno.length && (ME.admin || ME.actas || asignadas.some(a=>a.hermana_id===ME.id)) ? `<div class="sec"><div class="tag">Información alimentaria · uso exclusivo del turno</div>${alergiasTurno.map(a=>`<div class="mv"><div class="x"><b>${esc(a.nombre)}</b><br><small>${esc(a.alergias||'Sin alergias indicadas')} ${esc(a.observaciones||'')}</small></div></div>`).join('')}</div>` : ''}
     ${admin ? `<div class="sec" style="padding:14px 0 0"><b>Gestionar asignación</b><form data-f="cocina-asignar" data-id="${t.id}" style="margin-top:8px"><div class="grid">${selectsAsignacionCocina(d,asignadas)}</div><button class="chip on" style="margin-top:10px">Guardar asignación</button></form>
-    <details style="margin-top:14px"><summary class="chip">Editar turno</summary><form data-f="cocina-edit" data-id="${t.id}" style="margin-top:12px"><div class="row"><div style="flex:1 1 140px">${campo('fecha','Fecha','type="date" required value="'+esc(t.fecha)+'"')}</div><div style="flex:1 1 130px">${campo('turno','Turno','value="'+esc(t.turno || '')+'"')}</div><div style="flex:1 1 180px">${campo('responsable','Responsable','value="'+esc(t.responsable || '')+'"')}</div></div><label class="fl">Menú</label><textarea class="t" name="menu" rows="3">${esc(t.menu || '')}</textarea><label class="fl">Observaciones</label><textarea class="t" name="observaciones" rows="2">${esc(t.observaciones || '')}</textarea><button class="chip on" style="margin-top:10px">Guardar cambios</button></form></details><p style="margin:14px 0 0"><button class="chip" data-a="cocina-del" data-id="${t.id}">Eliminar turno</button></p></div>` : ''}
+    <details style="margin-top:14px"><summary class="chip">Editar turno</summary><form data-f="cocina-edit" data-id="${t.id}" style="margin-top:12px"><div class="row"><div style="flex:1 1 140px">${campo('fecha','Fecha','type="date" required value="'+esc(t.fecha)+'"')}</div><div style="flex:1 1 130px">${campo('turno','Turno','value="'+esc(t.turno || '')+'"')}</div><div style="flex:1 1 180px">${campo('responsable','Responsable','value="'+esc(t.responsable || '')+'"')}</div></div><label class="fl">Menú</label><textarea class="t" name="menu" rows="5" placeholder="Tapas fijas: tabla de embutidos, aceitunas, patatas, pan y ochos.&#10;Tapas: ...&#10;Plato adicional: ...&#10;Plato principal: ...&#10;Postre: ...">${esc(t.menu || '')}</textarea><label class="fl">Observaciones</label><textarea class="t" name="observaciones" rows="2">${esc(t.observaciones || '')}</textarea><button class="chip on" style="margin-top:10px">Guardar cambios</button></form></details><p style="margin:14px 0 0"><button class="chip" data-a="cocina-del" data-id="${t.id}">Eliminar turno</button></p></div>` : miTurno ? `<div class="sec" style="padding:14px 0 0"><details><summary class="chip">Informar del menú</summary><form data-f="cocina-edit" data-menu-only="1" data-id="${t.id}" style="margin-top:12px"><label class="fl">Menú del sábado</label><textarea class="t" name="menu" rows="6" placeholder="Tapas fijas: tabla de embutidos, aceitunas, patatas, pan y ochos.&#10;Tapas: ...&#10;Plato adicional: ...&#10;Plato principal: ...&#10;Postre: ...">${esc(t.menu || '')}</textarea><button class="chip on" style="margin-top:10px">Guardar menú</button></form></details></div>` : ''}
     <section class="sec"><div class="tag">Compras</div><h3>Tickets del turno</h3>${gastos.length ? gastos.map(x=>`<div class="mv"><div class="x"><b>${esc(x.nombre_archivo)}</b><br><small class="mu">${fechaBonita((x.creado||'').slice(0,10))}</small></div><a class="chip" target="_blank" href="/api/modulos/cocina/tickets/${x.id}">Abrir</a></div>`).join('') : '<p class="mu">No hay tickets asociados.</p>'}
     ${(d.asignaciones.some(a=>a.turno_id===t.id && a.hermana_id===ME.id)||admin) ? `<form data-f="cocina-ticket" style="margin-top:12px"><input type="hidden" name="turno_cocina_id" value="${t.id}"><label class="fl">Comercio o concepto</label><input class="t" name="comercio" required placeholder="Ej.: Mercadona"><label class="fl">Importe (€)</label><input class="t" name="importe" type="number" min="0.01" step="0.01" required><label class="fl">¿Cómo se ha pagado?</label><select class="t" name="forma_pago"><option value="tarjeta">Con la tarjeta del grupo</option><option value="caja">Con dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select><label class="fl">Foto del ticket (máx. 1 MB)</label><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required><button class="btn" style="margin-top:10px">Enviar ticket a Tesorería</button></form>` : ''}
     </section></article>`;
@@ -1255,7 +1266,7 @@ const FORM = {
   async 'cocina-cambio'(f,d) { const id=f.dataset.id; const hermana_id=d.get('hermana_id'); if(!hermana_id) throw new Error('Selecciona la hermana que te sustituye'); if(!await confirmarAccion('La otra hermana quedará asignada en tu lugar. ¿Confirmas el cambio de turno?','Confirmar cambio')) return; await api('POST','/modulos/cocina/'+id+'/cambio',{hermana_id:Number(hermana_id)}); toast('Cambio de turno registrado'); render(); },
   async 'cocina-intercambio'(f,d) { const partes=String(d.get('destino')||'').split(':').map(Number); if(partes.length!==2||!partes[0]||!partes[1]) throw new Error('Selecciona el sábado y la hermana con quien intercambiar'); if(!await confirmarAccion('Se intercambiarán las asignaciones de los dos sábados. ¿Quieres continuar?','Confirmar intercambio')) return; await api('POST','/modulos/cocina/'+f.dataset.id+'/intercambio',{turno_destino_id:partes[0],hermana_destino_id:partes[1]}); toast('Intercambio de sábados registrado'); render(); },
   async 'cocina-asignar'(f,d) { await api('PUT','/modulos/cocina/'+f.dataset.id+'/asignacion',{hermanas:d.getAll('hermana')}); toast('Asignación de cocina guardada'); render(); },
-  async 'cocina-edit'(f,d) { await api('PUT','/modulos/cocina/'+f.dataset.id,{fecha:d.get('fecha'),turno:d.get('turno'),responsable:d.get('responsable'),presupuesto:d.get('presupuesto'),menu:d.get('menu'),observaciones:d.get('observaciones')}); toast('Turno actualizado'); render(); },
+  async 'cocina-edit'(f,d) { const datos = f.dataset.menuOnly ? {menu:d.get('menu')} : {fecha:d.get('fecha'),turno:d.get('turno'),responsable:d.get('responsable'),presupuesto:d.get('presupuesto'),menu:d.get('menu'),observaciones:d.get('observaciones')}; await api('PUT','/modulos/cocina/'+f.dataset.id,datos); toast(f.dataset.menuOnly ? 'Menú actualizado' : 'Turno actualizado'); render(); },
   async 'cocina-ticket'(f,d) { const file=d.get('ticket'); if(!file || !file.size) throw new Error('Selecciona un ticket'); if(file.size>1024*1024) throw new Error('El archivo no puede superar 1 MB'); const datos=await readFileData(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:d.get('turno_cocina_id')||null,nombre_archivo:file.name,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos}); toast('Ticket enviado a Tesorería'); render(); },
   async alergias(f,d) { await api('PUT','/modulos/alergias',{alergias:d.getAll('alergia').concat(d.get('alergias')||'').filter(Boolean).join(', '),observaciones:d.get('observaciones')}); toast('Información guardada'); render(); },
   async 'junta-new'(f,d) { const w=window.open('about:blank','_blank'); try { const datos={fecha:d.get('fecha'),hora:d.get('hora'),lugar:d.get('lugar'),convocatoria:d.get('convocatoria'),orden_dia:d.get('orden_dia')}; await api('POST','/modulos/actas/juntas',datos); const mensaje=`Las Tribulaciones de Sara · Convocatoria de junta\n\nFecha: ${datos.fecha}\nHora: ${datos.hora||'Por confirmar'}\nLugar: ${datos.lugar||'Por confirmar'}\n\nOrden del día:\n${datos.orden_dia||'Por determinar'}\n\n${datos.convocatoria||''}`; const enlace='https://wa.me/?text='+encodeURIComponent(mensaje); if(w) w.location.href=enlace; else location.href=enlace; toast('Junta creada. Revisa el mensaje y selecciona el grupo o contacto en WhatsApp.'); render(); } catch(e) { if(w) w.close(); throw e; } },
