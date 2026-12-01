@@ -357,18 +357,24 @@ async function vInicio() {
     const movimientosPorRevisar = (tesoreria?.movimientos_pendientes || []).length;
     const ticketsPorRevisar = (tesoreria?.tickets || []).filter(t => t.estado === 'pendiente' || (!t.estado && !t.movimiento_id)).length;
     const saldo = tesoreria?.totales?.saldo_centimos;
-    const resumenSaldo = saldo !== null && saldo !== undefined
-      ? '<div class="sister-dashboard-metric"><small>Saldo disponible</small><b>' + euros(saldo) + '</b></div>'
+    const saldoDisponible = saldo !== null && saldo !== undefined
+      ? '<div class="sister-treasury-balance"><small>Saldo disponible</small><strong>' + euros(saldo) + '</strong></div>'
       : '';
+    const pendientesMovimientos = movimientosPorRevisar + ticketsPorRevisar;
     bloqueTesoreria =
-      '<section class="sister-dashboard-card"><div class="tag">TESORERÍA</div><h2>Situación económica</h2>' +
+      '<section class="sister-dashboard-card sister-treasury-card"><div class="sister-treasury-heading"><div class="tag">TESORERÍA</div>' +
+        (tesoreria && pagosPorRevisar + pendientesMovimientos > 0
+          ? '<span class="sister-treasury-alert">' + (pagosPorRevisar + pendientesMovimientos) + ' pendiente' + (pagosPorRevisar + pendientesMovimientos === 1 ? '' : 's') + '</span>'
+          : '') +
+      '</div><h2>Situación económica</h2>' +
       (tesoreria
-        ? '<div class="sister-dashboard-metrics">' + resumenSaldo +
-            '<div class="sister-dashboard-metric"><small>Pagos por revisar</small><b>' + pagosPorRevisar + '</b></div>' +
-            '<div class="sister-dashboard-metric"><small>Movimientos por revisar</small><b>' + (movimientosPorRevisar + ticketsPorRevisar) + '</b></div>' +
+        ? saldoDisponible +
+          '<div class="sister-treasury-pending">' +
+            '<div class="sister-treasury-item"><strong>' + pagosPorRevisar + '</strong><small>Pagos por revisar</small></div>' +
+            '<div class="sister-treasury-item"><strong>' + pendientesMovimientos + '</strong><small>Movimientos por revisar</small></div>' +
           '</div>'
         : '<p>No se ha podido cargar el resumen económico. Puedes consultar Tesorería directamente.</p>') +
-      '<a href="#/tesoreria">Abrir tesorería <span>→</span></a></section>';
+      '<a class="sister-treasury-link" href="#/tesoreria"><span>Abrir tesorería</span><span aria-hidden="true">→</span></a></section>';
   }
 
   const temporadaTitulo = temporadaCofrade ? 'En Cuaresma y Semana Santa' : 'Durante el resto del año';
