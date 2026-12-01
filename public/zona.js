@@ -455,7 +455,7 @@ async function vCuenta() {
   <section class="hero2" style="padding:22px"><span style="opacity:.75">Pendiente de pago</span><div class="big">${euros(deudaTrasRevision)}</div>${pendienteRevision?'<div style="opacity:.8;font-size:14px;margin-top:6px">'+euros(pendienteRevision)+' en revisión por Tesorería</div>':''}<p style="margin:16px 0 0"><button class="btn" data-a="cuenta-pago-open">Registrar un pago</button></p></section>
   ${subnav('cuenta',CUENTA_TAB,[['deb','Lo que debo'],['pag','Mis pagos ('+d.pagos.length+')'],['al','Mis alergias']])}
   ${contenido}
-  ${PAGO_MODAL?`<div class="ov" data-a="cuenta-pago-close"><div class="sheet" data-a="cuenta-pago-stop" role="dialog" aria-modal="true"><div class="row" style="justify-content:space-between"><h3>Registrar un pago</h3><button class="chip" type="button" data-a="cuenta-pago-close">✕</button></div><p class="mu">Indica el pago que has realizado. Tesorería lo comprobará antes de confirmarlo.</p><form data-f="cuenta-pago"><label class="fl">¿Qué estás pagando?</label><select class="t" name="categoria" required><option value="Cuotas mensuales">Cuotas mensuales</option><option value="Cuotas extraordinarias">Cuotas extraordinarias</option><option value="Sábados e invitadas">Sábados e invitadas</option><option value="Copas y refrescos">Copas y refrescos</option><option value="Otros">Otros</option></select>${campo('importe','Importe (€)','type="number" min="0.01" step="0.01" required')}${campo('fecha_pago','Fecha de pago','type="date" required value="'+new Date().toISOString().slice(0,10)+'"')}<label class="fl">¿Cómo has pagado?</label><select class="t" name="metodo"><option>Bizum</option><option>Transferencia</option><option>Efectivo</option></select>${campo('concepto','Nota (opcional)','maxlength="300"')}<button type="submit" class="btn" style="width:100%;margin-top:18px">Enviar a Tesorería</button></form></div></div>`:''}`);
+  ${PAGO_MODAL?`<div class="ov" data-a="cuenta-pago-close"><div class="sheet" role="dialog" aria-modal="true"><div class="row" style="justify-content:space-between"><h3>Registrar un pago</h3><button class="chip" type="button" data-a="cuenta-pago-close">✕</button></div><p class="mu">Indica el pago que has realizado. Tesorería lo comprobará antes de confirmarlo.</p><form data-f="cuenta-pago"><label class="fl">¿Qué estás pagando?</label><select class="t" name="categoria" required><option value="Cuotas mensuales">Cuotas mensuales</option><option value="Cuotas extraordinarias">Cuotas extraordinarias</option><option value="Sábados e invitadas">Sábados e invitadas</option><option value="Copas y refrescos">Copas y refrescos</option><option value="Otros">Otros</option></select>${campo('importe','Importe (€)','type="number" min="0.01" step="0.01" required')}${campo('fecha_pago','Fecha de pago','type="date" required value="'+new Date().toISOString().slice(0,10)+'"')}<label class="fl">¿Cómo has pagado?</label><select class="t" name="metodo"><option>Bizum</option><option>Transferencia</option><option>Efectivo</option></select>${campo('concepto','Nota (opcional)','maxlength="300"')}<button type="submit" class="btn" style="width:100%;margin-top:18px">Enviar a Tesorería</button></form></div></div>`:''}`);
 }
 
 
@@ -1267,7 +1267,6 @@ const ACT = {
   'extra-add'() { const empty=$('#tes-extras-empty'); if(empty) empty.remove(); $('#tes-extras-rows').insertAdjacentHTML('beforeend',extraRow({})); },
   'extra-del'(el) { el.closest('.extra-row').remove(); },
 
-  'cuenta-pago-stop'() {},
   'cuenta-pago-open'() { PAGO_MODAL=true; render(); },
   'cuenta-pago-close'() { PAGO_MODAL=false; render(); },
   'rsvp-choice'(el) { const f = el.closest('form'); f.querySelector('[name=asiste]').value = el.dataset.value; f.querySelectorAll('[data-a=\"rsvp-choice\"]').forEach(b => { b.classList.remove('y','n'); b.setAttribute('aria-pressed',String(b===el)); }); el.classList.add(el.dataset.value === '1' ? 'y' : 'n'); actualizarResumenRSVP(f); },
@@ -1445,6 +1444,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el || !ACT[el.dataset.a]) return;
+  if (el.classList.contains('ov') && e.target !== el) return;
   if (el.tagName === 'A' && el.dataset.a !== 'salir') return;
   e.preventDefault();
   try { await ACT[el.dataset.a](el); } catch (er) { toast(er.message, true); }
