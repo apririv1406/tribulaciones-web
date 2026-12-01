@@ -320,10 +320,14 @@ async function vInicio() {
 
   const acceso = (titulo, detalle, href) =>
     '<a class="sister-season-link" href="' + href + '"><b>' + titulo + '</b><span>' + detalle + '</span></a>';
+  const bloqueAccesosCofradia = temporadaCofrade
+    ? '<section class="sister-season-section sister-cofrade-primary"><div class="tag">ACCESOS PRINCIPALES</div><h2>Organización de los Sábados de Romanos</h2><p>Todo lo necesario para preparar cada sábado del cuartel.</p><div class="sister-season-grid">' +
+        acceso('Sábados de Romanos','Fechas, asistencia e información de cada sábado.','#/sabados') +
+        acceso('Cocina','Turnos, responsables y organización de cocina.','#/cocina') +
+      '</div></section>'
+    : '';
   const accesosTemporada = temporadaCofrade
     ? [
-        acceso('Sábados y asistencia','Confirma tu asistencia y consulta la organización.','#/sabados'),
-        acceso('Cocina','Consulta turnos, menús y organización.','#/cocina'),
         acceso('Lista de la compra','Consulta y actualiza los productos necesarios.','#/compras'),
         acceso('Calendario','Consulta las próximas fechas del cuartel.','#/calendario')
       ]
@@ -383,6 +387,7 @@ async function vInicio() {
         '<div class="lardero-copy"><div class="tag">CAMINO A LA CUARESMA</div><h2>Jueves Lardero</h2><p>Comienza la cuenta atrás para volver a vivir la Cuaresma en Puente Genil.</p><small data-lardero-fecha></small></div>' +
         '<div class="lardero-timer" data-lardero-contador aria-live="off"></div>' +
       '</section>' +
+      bloqueAccesosCofradia +
       '<section class="sister-home-status" aria-label="Tu información">' +
         tarjetaCuenta + tarjetaActividad +
       '</section>' +
