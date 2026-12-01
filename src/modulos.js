@@ -148,6 +148,30 @@ export async function routeModulos(req, env, me, method, path, body) {
     await env.DB.batch(ops);
     return J({ok:true,anio,participantes:participantes.length,meses:meses.length});
   }
+  if (path === '/api/modulos/limpieza/intercambiar' && method === 'POST') {
+    if (!me.admin) return E('Solo la administradora puede intercambiar turnos',403);
+    const anio=num(body.anio), hermanaA=num(body.hermana_id), hermanaB=num(body.con_hermana_id);
+    if (!Number.isInteger(anio)||anio<2020||anio>2100||!hermanaA||!hermanaB||hermanaA===hermanaB) return E('Datos de intercambio no válidos');
+    const [filasA,filasB]=await Promise.all([
+      rows(env.DB.prepare('SELECT * FROM limpieza_meses WHERE anio=? AND instr(hermanas_json, ?) > 0').bind(anio,'"id":'+hermanaA)),
+      rows(env.DB.prepare('SELECT * FROM limpieza_meses WHERE anio=? AND instr(hermanas_json, ?) > 0').bind(anio,'"id":'+hermanaB))
+    ]);
+    if(filasA.length!==1||filasB.length!==1) return E('No se han encontrado dos turnos distintos con esas asignaciones');
+    const a=filasA[0], b=filasB[0];
+    if(a.id===b.id) return E('Selecciona hermanas de meses diferentes');
+    const listaA=(()=>{try{return JSON.parse(a.hermanas_json||'[]')}catch{return []}})();
+    const listaB=(()=>{try{return JSON.parse(b.hermanas_json||'[]')}catch{return []}})();
+    const posA=listaA.findIndex(x=>Number(x.id)===hermanaA), posB=listaB.findIndex(x=>Number(x.id)===hermanaB);
+    if(posA<0||posB<0) return E('Las asignaciones han cambiado. Actualiza la pantalla e inténtalo de nuevo');
+    const personaA=listaA[posA], personaB=listaB[posB];
+    listaA[posA]=personaB; listaB[posB]=personaA;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE limpieza_meses SET hermanas_json=? WHERE id=?').bind(JSON.stringify(listaA),a.id),
+      env.DB.prepare('UPDATE limpieza_meses SET hermanas_json=? WHERE id=?').bind(JSON.stringify(listaB),b.id)
+    ]);
+    return J({ok:true,mes_a:a.mes,mes_b:b.mes,hermana_a:personaA.nombre,hermana_b:personaB.nombre});
+  }
+
   if (path === '/api/modulos/limpieza/cargar-reparto-2026' && method === 'POST') {
     if (!me.admin) return E('Solo la administradora puede cargar el reparto',403);
     const asignaciones = [
