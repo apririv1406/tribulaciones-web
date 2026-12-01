@@ -244,65 +244,153 @@ function iniciarCuentaAtrasLardero() {
 
 async function vInicio() {
   const nombre = esc((ME.nombre || '').split(' ')[0] || 'hermana');
-  const resultados = await Promise.allSettled([
+  const hoy = new Date();
+  hoy.setHours(0,0,0,0);
+  const inicioTemporada = fechaJuevesLardero(hoy.getFullYear());
+  const finTemporada = new Date(inicioTemporada);
+  finTemporada.setDate(finTemporada.getDate() + 52);
+  const temporadaCofrade = hoy >= inicioTemporada && hoy <= finTemporada;
+
+  const consultas = [
     api('GET', '/modulos/sabados'),
     api('GET', '/modulos/cuenta'),
     api('GET', '/modulos/eventos')
-  ]);
+  ];
+  if (ME.admin || ME.tes) consultas.push(api('GET', '/modulos/tesoreria'));
+
+  const resultados = await Promise.allSettled(consultas);
   const sabados = resultados[0].status === 'fulfilled' ? resultados[0].value : [];
   const cuenta = resultados[1].status === 'fulfilled' ? resultados[1].value : null;
   const eventos = resultados[2].status === 'fulfilled' ? resultados[2].value : [];
-  const proximosEventos=eventos.filter(x=>x.estado==='publicado'&&x.fecha>=fechaISOlocal(new Date())).sort((a,b)=>a.fecha.localeCompare(b.fecha)).slice(0,5);
-  const hoy = new Date(); hoy.setHours(0,0,0,0);
-  const siguiente = sabados.filter(s => s.estado !== 'cancelado' && new Date(s.fecha + 'T12:00:00') >= hoy).sort((a,b) => a.fecha.localeCompare(b.fecha))[0];
-  const fechaSiguiente = siguiente ? new Date(siguiente.fecha + 'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}) : '';
-  const asistencia = siguiente ? (siguiente.mi_asistencia == null ? 'Aún no has confirmado tu asistencia' : Number(siguiente.mi_asistencia) === 1 ? 'Has confirmado que vas' : 'Has indicado que no asistirás') : '';
-  const cuotasPendientes = cuenta ? (cuenta.cuotas || []).filter(c => c.estado !== 'pagada').reduce((a,c) => a + Number(c.restante_centimos || 0),0) : null;
-  const cargosPendientes = cuenta ? (cuenta.cargos || []).reduce((a,c) => a + Number(c.restante_centimos || 0),0) : 0;
-  const pagosRevision = cuenta ? (cuenta.pagos || []).filter(p => p.estado === 'pendiente').reduce((a,p) => a + Number(p.importe_centimos || 0),0) : 0;
-  const deuda = cuenta ? Math.max(0,cuotasPendientes + cargosPendientes - pagosRevision) : null;
-  const mod = (t, d, href, etiqueta, icono) => `<a class="sister-module" href="${href}"><span class="sister-module-icon" aria-hidden="true">${icono}</span><span class="sister-module-copy"><small>${etiqueta}</small><b>${t}</b><span>${d}</span></span><span class="sister-module-arrow" aria-hidden="true">→</span></a>`;
-  shell(`<div class="sister-home">
-    <section class="hero2 sister-welcome">
-      <div class="tag" style="color:var(--go)">LAS TRIBULACIONES DE SARA</div>
-      <h2 style="color:#fff;margin:7px 0 4px">¡Hola, ${nombre}!</h2>
-      <p class="sister-welcome-sub">${esc(ME.cargo || 'Hermana')}</p>
-      <p class="sister-welcome-note">Tu espacio para estar al día con el cuartel.</p>
-    </section>
-    <section class="lardero-countdown" id="lardero-countdown" aria-label="Cuenta atrás para el Jueves Lardero">
-      <div class="lardero-copy"><div class="tag">CAMINO A LA CUARESMA</div><h2>Jueves Lardero</h2><p>Comienza la cuenta atrás para volver a vivir la Cuaresma en Puente Genil.</p><small data-lardero-fecha></small></div>
-      <div class="lardero-timer" data-lardero-contador aria-live="off"></div>
-    </section>
-    ${proximosEventos.length?`<section class="home-events"><div class="home-events-head"><div><div class="tag">AGENDA DE LA HERMANDAD</div><h2>Próximos eventos</h2></div><a href="#/calendario">Ver calendario →</a></div>${proximosEventos.map(ev=>`<a class="home-event-row" href="#/calendario"><span class="home-event-date"><b>${new Date(ev.fecha+'T12:00:00').getDate()}</b><small>${new Date(ev.fecha+'T12:00:00').toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small></span><span class="home-event-copy"><b>${esc(ev.titulo)}</b><small>${esc([({cofradia:'Acto de cofradía',cruz_mayo:'Cruz de Mayo',cultos:'Cultos',convivencia:'Convivencia',otros:'Evento'})[ev.tipo]||'Evento',fechaBonita(ev.fecha),ev.hora,ev.lugar].filter(Boolean).join(' · '))}</small></span><span class="home-event-arrow">→</span></a>`).join('')}</section>`:''}
-    <section class="sister-home-status" aria-label="Tu información">
-      <article class="sister-status-card">
-        <div class="sister-status-heading"><span class="sister-status-icon">◷</span><span>PRÓXIMO SÁBADO</span></div>
-        ${siguiente ? `<b class="sister-status-main">${esc(siguiente.titulo || 'Sábado de cuartel')}</b><span class="sister-status-detail">${esc(fechaSiguiente)}${siguiente.hora ? ' · ' + esc(siguiente.hora) : ''}</span><span class="sister-status-state">${esc(asistencia)}</span>` : '<b class="sister-status-main">Sin sábados programados</b><span class="sister-status-detail">Cuando se publique el próximo, aparecerá aquí.</span>'}
-        <a href="#/sabados" class="sister-status-link">${siguiente ? 'Ver sábado y asistencia' : 'Consultar sábados'} <span>→</span></a>
-      </article>
-      <article class="sister-status-card">
-        <div class="sister-status-heading"><span class="sister-status-icon">€</span><span>MI CUENTA</span></div>
-        ${cuenta ? `<b class="sister-status-main sister-status-money">${euros(deuda)}</b><span class="sister-status-detail">Pendiente de pago</span>${pagosRevision ? '<span class="sister-status-state">' + euros(pagosRevision) + ' en revisión por Tesorería</span>' : '<span class="sister-status-state">' + (deuda > 0 ? 'Consulta el desglose de tus cuotas' : 'No tienes importes pendientes') + '</span>'}` : '<b class="sister-status-main">Consulta tu cuenta</b><span class="sister-status-detail">Revisa tus cuotas y tus pagos.</span>'}
-        <a href="#/cuenta" class="sister-status-link">Ir a mi cuenta <span>→</span></a>
-      </article>
-    </section>
-    ${ME.admin ? `<section class="sister-admin-shortcut"><div><b>Administración del cuartel</b><span>Accede a las herramientas de gestión.</span></div><a class="btn" href="#/admin">Abrir panel</a></section>` : ''}
-    <section class="sister-home-modules">
-      <div class="tag">TU ESPACIO</div><h2>¿Qué necesitas hacer?</h2>
-      <div class="sister-module-list">
-        ${mod('Sábados y asistencia','Confirma tu asistencia y organiza tus invitadas.','#/sabados','ORGANIZACIÓN','◷')}
-        ${mod('Mi cuenta','Consulta cuotas, registra pagos y revisa tu historial.','#/cuenta','TESORERÍA PERSONAL','€')}
-        ${mod('Cocina','Consulta tus turnos, menús y la información del sábado.','#/cocina','CUARTEL','⌂')}
-        ${mod('Actas y estatutos','Consulta convocatorias, actas y documentación.','#/actas','DOCUMENTACIÓN','▤')}
-        ${ME.tes ? mod('Tesorería','Gestiona cuotas, ingresos, gastos e informes.','#/tesoreria','GESTIÓN ECONÓMICA','＋') : ''}
-        ${ME.admin ? mod('Gestión de hermanas','Fichas, cargos, permisos y cuentas.','#/admin/hermanas','ADMINISTRACIÓN','♙') : ''}
-      </div>
-    </section>
-    <div class="sister-home-footer"><a href="#/perfil">Mi perfil</a><span>·</span><a href="#/actas">Documentación del cuartel</a></div>
-  </div>`);
+  const tesoreria = resultados[3]?.status === 'fulfilled' ? resultados[3].value : null;
+
+  const proximosEventos = eventos
+    .filter(x => x.estado === 'publicado' && x.fecha >= fechaISOlocal(new Date()))
+    .sort((a,b) => a.fecha.localeCompare(b.fecha))
+    .slice(0,5);
+  const siguiente = sabados
+    .filter(s => s.estado !== 'cancelado' && new Date(s.fecha + 'T12:00:00') >= hoy)
+    .sort((a,b) => a.fecha.localeCompare(b.fecha))[0];
+  const fechaSiguiente = siguiente
+    ? new Date(siguiente.fecha + 'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})
+    : '';
+  const asistencia = siguiente
+    ? (siguiente.mi_asistencia == null ? 'Aún no has confirmado tu asistencia' : Number(siguiente.mi_asistencia) === 1 ? 'Has confirmado que vas' : 'Has indicado que no asistirás')
+    : '';
+
+  const cuotasPendientes = cuenta
+    ? (cuenta.cuotas || []).filter(c => c.estado !== 'pagada').reduce((a,c) => a + Number(c.restante_centimos || 0),0)
+    : null;
+  const cargosPendientes = cuenta
+    ? (cuenta.cargos || []).reduce((a,c) => a + Number(c.restante_centimos || 0),0)
+    : 0;
+  const pagosRevision = cuenta
+    ? (cuenta.pagos || []).filter(p => p.estado === 'pendiente').reduce((a,p) => a + Number(p.importe_centimos || 0),0)
+    : 0;
+  // Los pagos enviados no reducen la deuda hasta que Tesorería los confirme.
+  const deuda = cuenta ? Math.max(0, cuotasPendientes + cargosPendientes) : null;
+
+  const tarjetaActividad = temporadaCofrade
+    ? '<article class="sister-status-card">' +
+        '<div class="sister-status-heading"><span>PRÓXIMO SÁBADO</span></div>' +
+        (siguiente
+          ? '<b class="sister-status-main">' + esc(siguiente.titulo || 'Sábado de cuartel') + '</b><span class="sister-status-detail">' + esc(fechaSiguiente) + (siguiente.hora ? ' · ' + esc(siguiente.hora) : '') + '</span><span class="sister-status-state">' + esc(asistencia) + '</span>'
+          : '<b class="sister-status-main">Sin sábados programados</b><span class="sister-status-detail">Cuando se publique el próximo sábado, aparecerá aquí.</span>') +
+        '<a href="#/sabados" class="sister-status-link">' + (siguiente ? 'Ver sábado y asistencia' : 'Consultar sábados') + ' <span>→</span></a>' +
+      '</article>'
+    : '<article class="sister-status-card">' +
+        '<div class="sister-status-heading"><span>PRÓXIMA ACTIVIDAD</span></div>' +
+        (proximosEventos.length
+          ? '<b class="sister-status-main">' + esc(proximosEventos[0].titulo) + '</b><span class="sister-status-detail">' + esc(fechaBonita(proximosEventos[0].fecha)) + (proximosEventos[0].hora ? ' · ' + esc(proximosEventos[0].hora) : '') + '</span><span class="sister-status-state">' + esc(proximosEventos[0].lugar || 'Actividad del cuartel') + '</span>'
+          : '<b class="sister-status-main">Sin actividades programadas</b><span class="sister-status-detail">Cuando se publique una actividad, aparecerá aquí.</span>') +
+        '<a href="#/calendario" class="sister-status-link">Consultar calendario <span>→</span></a>' +
+      '</article>';
+
+  const tarjetaCuenta = '<article class="sister-status-card sister-account-card">' +
+    '<div class="sister-status-heading"><span>MI CUENTA</span></div>' +
+    (cuenta
+      ? '<b class="sister-status-main sister-status-money">' + euros(deuda) + '</b>' +
+        '<span class="sister-status-detail">' + (deuda > 0 ? 'Pendiente de pago' : 'Estás al corriente de pago') + '</span>' +
+        (pagosRevision
+          ? '<span class="sister-status-state">' + euros(pagosRevision) + ' enviados y pendientes de revisión. Todavía no se descuentan de tu deuda.</span>'
+          : '<span class="sister-status-state">' + (deuda > 0 ? 'Consulta el detalle de tus cuotas y cargos.' : 'No tienes importes pendientes.') + '</span>')
+      : '<b class="sister-status-main">No disponible</b><span class="sister-status-detail">Ahora mismo no se ha podido consultar tu cuenta.</span>') +
+    '<a href="#/cuenta" class="sister-status-link">Consultar mi cuenta <span>→</span></a>' +
+  '</article>';
+
+  const acceso = (titulo, detalle, href) =>
+    '<a class="sister-season-link" href="' + href + '"><b>' + titulo + '</b><span>' + detalle + '</span></a>';
+  const accesosTemporada = temporadaCofrade
+    ? [
+        acceso('Sábados y asistencia','Confirma tu asistencia y consulta la organización.','#/sabados'),
+        acceso('Cocina','Consulta turnos, menús y organización.','#/cocina'),
+        acceso('Lista de la compra','Consulta y actualiza los productos necesarios.','#/compras'),
+        acceso('Calendario','Consulta las próximas fechas del cuartel.','#/calendario')
+      ]
+    : [
+        acceso('Limpieza','Consulta los turnos y el estado de cada mes.','#/limpieza'),
+        acceso('Calendario y eventos','Convivencias, reuniones y próximas actividades.','#/calendario'),
+        acceso('Actas y juntas','Consulta convocatorias y documentación.','#/actas')
+      ];
+  if (ME.tes || ME.admin) accesosTemporada.push(acceso('Tesorería','Consulta y gestiona la economía del cuartel.','#/tesoreria'));
+
+  const bloqueAdministracion = ME.admin
+    ? '<section class="sister-dashboard-card"><div class="tag">ADMINISTRACIÓN</div><h2>Gestión del cuartel</h2><p>Hermanas y cargos, eventos, sábados, cocina, limpieza y publicaciones.</p><a href="#/admin">Abrir administración <span>→</span></a></section>'
+    : '';
+  let bloqueTesoreria = '';
+  if (ME.tes || ME.admin) {
+    const pagosPorRevisar = (tesoreria?.pagos_pendientes || []).length;
+    const movimientosPorRevisar = (tesoreria?.movimientos_pendientes || []).length;
+    const ticketsPorRevisar = (tesoreria?.tickets || []).filter(t => t.estado === 'pendiente' || (!t.estado && !t.movimiento_id)).length;
+    const saldo = tesoreria?.totales?.saldo_centimos;
+    const resumenSaldo = saldo !== null && saldo !== undefined
+      ? '<div class="sister-dashboard-metric"><small>Saldo disponible</small><b>' + euros(saldo) + '</b></div>'
+      : '';
+    bloqueTesoreria =
+      '<section class="sister-dashboard-card"><div class="tag">TESORERÍA</div><h2>Situación económica</h2>' +
+      '<div class="sister-dashboard-metrics">' + resumenSaldo +
+        '<div class="sister-dashboard-metric"><small>Pagos por revisar</small><b>' + pagosPorRevisar + '</b></div>' +
+        '<div class="sister-dashboard-metric"><small>Movimientos por revisar</small><b>' + (movimientosPorRevisar + ticketsPorRevisar) + '</b></div>' +
+      '</div><a href="#/tesoreria">Abrir tesorería <span>→</span></a></section>';
+  }
+
+  const temporadaTitulo = temporadaCofrade ? 'En Cuaresma y Semana Santa' : 'Durante el resto del año';
+  const temporadaTexto = temporadaCofrade
+    ? 'Lo más importante para organizar nuestros sábados y vivir el cuartel.'
+    : 'La organización del cuartel continúa durante todo el año.';
+  const listaEventos = proximosEventos.length
+    ? '<section class="home-events"><div class="home-events-head"><div><div class="tag">AGENDA DE LA HERMANDAD</div><h2>Próximos eventos</h2></div><a href="#/calendario">Ver calendario →</a></div>' +
+      proximosEventos.map(ev => '<a class="home-event-row" href="#/calendario"><span class="home-event-date"><b>' +
+        new Date(ev.fecha+'T12:00:00').getDate() + '</b><small>' +
+        new Date(ev.fecha+'T12:00:00').toLocaleDateString('es-ES',{month:'short'}).replace('.','') +
+        '</small></span><span class="home-event-copy"><b>' + esc(ev.titulo) + '</b><small>' +
+        esc([({cofradia:'Acto de cofradía',cruz_mayo:'Cruz de Mayo',cultos:'Cultos',convivencia:'Convivencia',otros:'Evento'})[ev.tipo]||'Evento',fechaBonita(ev.fecha),ev.hora,ev.lugar].filter(Boolean).join(' · ')) +
+        '</small></span><span class="home-event-arrow">→</span></a>').join('') + '</section>'
+    : '';
+
+  shell(
+    '<div class="sister-home">' +
+      '<section class="hero2 sister-welcome">' +
+        '<div class="tag" style="color:var(--go)">LAS TRIBULACIONES DE SARA</div>' +
+        '<h2 style="color:#fff;margin:7px 0 4px">¡Hola, ' + nombre + '!</h2>' +
+        '<p class="sister-welcome-sub">' + esc(ME.cargo || 'Hermana') + '</p>' +
+        '<p class="sister-welcome-note">Tu espacio para estar al día con el cuartel.</p>' +
+      '</section>' +
+      '<section class="lardero-countdown" id="lardero-countdown" aria-label="Cuenta atrás para el Jueves Lardero">' +
+        '<div class="lardero-copy"><div class="tag">CAMINO A LA CUARESMA</div><h2>Jueves Lardero</h2><p>Comienza la cuenta atrás para volver a vivir la Cuaresma en Puente Genil.</p><small data-lardero-fecha></small></div>' +
+        '<div class="lardero-timer" data-lardero-contador aria-live="off"></div>' +
+      '</section>' +
+      '<section class="sister-home-status" aria-label="Tu información">' +
+        tarjetaCuenta + tarjetaActividad +
+      '</section>' +
+      listaEventos +
+      '<section class="sister-season-section"><div class="tag">ACCESOS DESTACADOS</div><h2>' + temporadaTitulo + '</h2><p>' + temporadaTexto + '</p><div class="sister-season-grid">' + accesosTemporada.join('') + '</div></section>' +
+      ((bloqueAdministracion || bloqueTesoreria) ? '<section class="sister-dashboard-grid">' + bloqueAdministracion + bloqueTesoreria + '</section>' : '') +
+      '<div class="sister-home-footer"><a href="#/perfil">Mi perfil</a><span>·</span><a href="#/actas">Documentación del cuartel</a></div>' +
+    '</div>'
+  );
   iniciarCuentaAtrasLardero();
 }
-
 const ALERGIAS_TAGS = ['Sin gluten (celiaquía)','Sin lactosa','Frutos secos','Marisco y pescado','Huevo','Vegetariana'];
 const euros = n => (Number(n || 0) / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const fechaBonita = f => f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-ES') : '—';
