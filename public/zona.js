@@ -1115,7 +1115,7 @@ const FORM = {
   async clave(f, d) { if (d.get('p1') !== d.get('p2')) throw new Error('Las contraseñas no coinciden'); await api('POST', '/auth/password/set', { token: f.dataset.t, password: d.get('p1') }); await entrar(); },
   async setup(f, d) { await api('POST', '/setup', { key: d.get('key'), password: d.get('p1') }); await entrar(); },
   async perfil(f, d) { await api('POST', '/auth/password/change', { actual: d.get('actual'), nueva: d.get('nueva') }); f.reset(); toast('Contraseña cambiada'); },
-  async 'resumen-mes'(f,d) { const periodo=String(d.get('periodo')||''); if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) throw new Error('Selecciona un mes válido'); RESUMEN_MES=periodo; await vResumenMensual(); },
+  async 'resumen-mes'(f,d) { const periodo=String(d.get('periodo')||''); if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) throw new Error('Selecciona un mes válido'); RESUMEN_MES=periodo; await vResumenMensual(); },
   async 'perfil-save'(f, d) {
     const b = { nombre:d.get('nombre'), telefono:d.get('telefono'), quitar_foto:d.get('quitar_foto')==='on',
       alergias:d.getAll('alergia_perfil').join(', '), alergias_observaciones:d.get('alergias_observaciones') };
