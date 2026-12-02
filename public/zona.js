@@ -955,8 +955,13 @@ async function vTesoreria() {
   }
   if(TES_TAB==='pen') {
     const cuotas=d.cuotas_pendientes||[], cargos=d.cargos_pendientes||[];
+    const pagosPendientesCuotas=d.pagos_pendientes||[];
     const personas=(d.hermanas||[]).map(h=>{
       const qs=cuotas.filter(x=>x.hermana_id===h.id&&Number(x.restante_centimos||0)>0);
+      const periodosPendientes=new Set(pagosPendientesCuotas.filter(p=>p.hermana_id===h.id&&p.periodo).map(p=>p.periodo));
+      const pagosPendientesGenerales=pagosPendientesCuotas.filter(p=>p.hermana_id===h.id&&!p.periodo);
+      const cuotasEnRevision=qs.filter(q=>periodosPendientes.has(q.periodo));
+      const importeEnRevision=cuotasEnRevision.reduce((a,x)=>a+Number(x.restante_centimos||0),0)+pagosPendientesGenerales.reduce((a,x)=>a+Number(x.importe_centimos||0),0);
       const cs=cargos.filter(x=>x.hermana_id===h.id&&Number(x.restante_centimos||0)>0);
       const importeCuotas=qs.reduce((a,x)=>a+Number(x.restante_centimos||0),0);
       const importe=(cat)=>cs.filter(x=>x.categoria===cat).reduce((a,x)=>a+Number(x.restante_centimos||0),0);
@@ -968,6 +973,7 @@ async function vTesoreria() {
         return mes+' · '+euros(x.restante_centimos);
       });
       return {id:h.id,nombre:h.nombre,cuotas:importeCuotas,detalleCuotas,cuaresma,semana,otros,
+        periodosPendientes,cuotasEnRevision:cuotasEnRevision.length,importeEnRevision,
         notas:{cuaresma:conceptos('Cuaresma'),semana:conceptos('Semana Santa'),otros:conceptos('Otros')},
         total:importeCuotas+cuaresma+semana+otros};
     }).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
@@ -980,8 +986,9 @@ async function vTesoreria() {
       const cuaresmaDetalle=p.notas.cuaresma.join(' · ');
       const semanaDetalle=p.notas.semana.join(' · ');
       const otrosDetalle=p.notas.otros.join(' · ');
-      return '<tr class="'+(p.total?'':'tes-debt-paid')+'"><td><b>'+esc(p.nombre)+'</b></td>'+
-        '<td class="r">'+eurCell(p.cuotas,cuotaDetalle)+'</td>'+
+      const avisoRevision=p.importeEnRevision?'<br><span class="tes-payment-review-label">PENDIENTE DE CONFIRMAR</span>':'';
+      return '<tr class="'+(p.importeEnRevision?'tes-debt-review ':p.total?'':'tes-debt-paid')+'"><td><b>'+esc(p.nombre)+'</b></td>'+
+        '<td class="r">'+eurCell(p.cuotas,cuotaDetalle)+avisoRevision+'</td>'+
         '<td class="r">'+eurCell(p.cuaresma,cuaresmaDetalle)+'</td>'+
         '<td class="r">'+eurCell(p.semana,semanaDetalle)+'</td>'+
         '<td class="r">'+eurCell(p.otros,otrosDetalle)+'</td>'+
@@ -993,7 +1000,7 @@ async function vTesoreria() {
     <table class="rt"><thead><tr><th>Hermana</th><th class="r">Cuotas mensuales</th><th class="r">Cuaresma</th><th class="r">Semana Santa</th><th class="r">Otros conceptos</th><th class="r">Total</th></tr></thead>
     <tbody>${rows||'<tr><td colspan="6">No hay hermanas registradas.</td></tr>'}</tbody>
     <tfoot><tr><td>Total pendiente</td><td class="r">${euros(suma('cuotas'))}</td><td class="r">${euros(suma('cuaresma'))}</td><td class="r">${euros(suma('semana'))}</td><td class="r">${euros(suma('otros'))}</td><td class="r">${euros(suma('total'))}</td></tr></tfoot></table>
-    <p class="mu tes-debt-foot">Los importes reflejan únicamente cantidades pendientes. Los pagos pendientes de validar no se descuentan hasta su confirmación.</p></div>`;
+    <p class="mu tes-debt-foot">Los importes reflejan únicamente cantidades pendientes. Las filas resaltadas tienen pagos comunicados a Tesorería que están pendientes de confirmar; el importe sigue apareciendo como deuda hasta que se valide el pago.</p></div>`;
   }
   if(TES_TAB==='inf') {
     const desde=TES_REPORT_FROM, hasta=TES_REPORT_TO, anchor=d.saldo_inicial?.fecha;
