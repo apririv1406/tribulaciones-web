@@ -986,9 +986,10 @@ async function vTesoreria() {
       const cuaresmaDetalle=p.notas.cuaresma.join(' · ');
       const semanaDetalle=p.notas.semana.join(' · ');
       const otrosDetalle=p.notas.otros.join(' · ');
-      const avisoRevision=p.importeEnRevision?'<br><span class="tes-payment-review-label">PENDIENTE DE CONFIRMAR</span>':'';
+      const cuotaHtml=eurCell(p.cuotas,cuotaDetalle);
+      const cuotaMarcada=p.importeEnRevision?'<span style="color:#a87920;text-decoration:underline;text-decoration-color:#c49a36;text-decoration-thickness:2px;text-underline-offset:3px">'+cuotaHtml+'</span>':cuotaHtml;
       return '<tr class="'+(p.importeEnRevision?'tes-debt-review ':p.total?'':'tes-debt-paid')+'"><td><b>'+esc(p.nombre)+'</b></td>'+
-        '<td class="r">'+eurCell(p.cuotas,cuotaDetalle)+avisoRevision+'</td>'+
+        '<td class="r">'+cuotaMarcada+'</td>'+
         '<td class="r">'+eurCell(p.cuaresma,cuaresmaDetalle)+'</td>'+
         '<td class="r">'+eurCell(p.semana,semanaDetalle)+'</td>'+
         '<td class="r">'+eurCell(p.otros,otrosDetalle)+'</td>'+
