@@ -136,7 +136,24 @@
     <div class="vc-section-head"><div class="tag">Recuerdo de cada Cuaresma</div><h2 id="vc-gallery-title">Los diseños de nuestras patas</h2>
       <p>Conservamos aquí las fotografías de los diseños de cada temporada. La galería incorpora las imágenes disponibles en la carpeta de Cuaresma; cuando se añada una nueva fotografía con el nombre de su temporada, aparecerá sin necesidad de modificar esta página.</p>
     </div>
-    <div class="vc-gallery" id="vc-gallery" aria-live="polite"></div>
+    <div class="vc-gallery" id="vc-gallery">
+      <figure><img src="/img/cuaresma/pata-2007-2008.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2007-2008" loading="lazy"><figcaption>2007-2008</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2008-2009.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2008-2009" loading="lazy"><figcaption>2008-2009</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2009-2010.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2009-2010" loading="lazy"><figcaption>2009-2010</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2010-2011.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2010-2011" loading="lazy"><figcaption>2010-2011</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2011-2012.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2011-2012" loading="lazy"><figcaption>2011-2012</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2012-2013.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2012-2013" loading="lazy"><figcaption>2012-2013</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2013-2014.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2013-2014" loading="lazy"><figcaption>2013-2014</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2014-2015.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2014-2015" loading="lazy"><figcaption>2014-2015</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2015-2016.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2015-2016" loading="lazy"><figcaption>2015-2016</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2016-2017.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2016-2017" loading="lazy"><figcaption>2016-2017</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2017-2018.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2017-2018" loading="lazy"><figcaption>2017-2018</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2018-2019.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2018-2019" loading="lazy"><figcaption>2018-2019</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2019-2020.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2019-2020" loading="lazy"><figcaption>2019-2020</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2023-2024.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2023-2024" loading="lazy"><figcaption>2023-2024</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2024-2025.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2024-2025" loading="lazy"><figcaption>2024-2025</figcaption></figure>
+      <figure><img src="/img/cuaresma/pata-2025-2026.png" alt="Diseño de la pata de la Vieja Cuaresmera, temporada 2025-2026" loading="lazy"><figcaption>2025-2026</figcaption></figure>
+    </div>
   </section>
 
   <section class="vc-section" aria-labelledby="vc-history-title">
@@ -183,33 +200,5 @@
     <a href="https://lastribulacionesdesara.blogspot.com/" target="_blank" rel="noopener" style="color:#f2ead6;text-decoration:none;font-weight:600">Archivo histórico · Blog</a>
   </div>
 </div></footer>
-<script>
-(function(){
-  const gallery=document.getElementById('vc-gallery');
-  const empty=document.createElement('p');
-  let pending=20;
-  empty.className='vc-gallery-empty';
-  empty.textContent='Las fotografías de los diseños se irán incorporando a esta galería.';
-  empty.hidden=true;
-  function settled(){
-    pending--;
-    if(pending===0) empty.hidden=gallery.querySelectorAll('figure').length>0;
-  }
-  for(let start=2007;start<=2026;start++){
-    const season=start+'-'+(start+1);
-    const figure=document.createElement('figure');
-    const image=document.createElement('img');
-    image.src='/img/cuaresma/pata-'+season+'.png';
-    image.alt='Diseño de la pata de la Vieja Cuaresmera, temporada '+season;
-    image.onerror=function(){figure.remove();settled();};
-    image.onload=settled;
-    const caption=document.createElement('figcaption');
-    caption.textContent=season;
-    figure.append(image,caption);
-    gallery.appendChild(figure);
-  }
-  gallery.appendChild(empty);
-})();
-</script>
 <script src="/sw-register.js?v=20261113-02" defer></script>
 </body></html>
