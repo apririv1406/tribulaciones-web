@@ -642,7 +642,7 @@ async function vCompras() {
       <input class="t" name="cantidad" maxlength="80" placeholder="Cantidad (opcional)">
       <button class="btn" type="submit">Añadir producto</button>
     </form>
-    <div class="shopping-simple-summary">\${pendientes.length} pendiente\${pendientes.length===1?'':'s'} · \${comprados.length} comprado\${comprados.length===1?'':'s'}</div>
+    <div class="shopping-simple-summary">${pendientes.length} pendiente${pendientes.length===1?'':'s'} · ${comprados.length} comprado${comprados.length===1?'':'s'}</div>
     <section class="card" style="margin:18px 0;padding:18px">
       <div class="tag">Justificantes de compra</div><h3 style="margin:6px 0">Registrar un gasto</h3>
       <p class="mu">Cuando se haga una compra para el cuartel, registra el comercio, el importe y adjunta el ticket. Tesorería lo revisará antes de incorporarlo a las cuentas.</p>
@@ -655,7 +655,7 @@ async function vCompras() {
       </form>
     </section>
     <section class="shopping-simple-section"><h3>Mis justificantes</h3>
-      \${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small>'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
+      ${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small>'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
     </section>
     <section class="shopping-simple-section"><h3>Por comprar</h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes.</p>'}</section>
     <section class="shopping-simple-section"><h3>Comprado</h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Aquí aparecerán los productos que marquemos como comprados.</p>'}</section>
