@@ -11,7 +11,7 @@ document.querySelectorAll('.phi img').forEach(i => i.addEventListener('error', (
 const menuItems = [
   { label:'Inicio', href:'/' },
   { group:'Conócenos', items:[['Nuestra historia','/historia/'],['Hermandad','/#hermandad'],['Hermanas','/#hermanas']] },
-  { group:'Cuaresma', items:[['Sábados de Romanos','/#cuaresma'],['Crónicas','/cronicas/']] },
+  { group:'Cuaresma', items:[['Sábados de Romanos','/#cuaresma'],['Crónicas','/cronicas/'],['Nuestra Vieja Cuaresmera','/cuaresma/vieja-cuaresmera/']] },
   { label:'Vivencias', href:'/vivencias/' },
   { group:'Actualidad', items:[['Noticias','/noticias/']] },
   { label:'Zona hermana', href:'/zona/' }
