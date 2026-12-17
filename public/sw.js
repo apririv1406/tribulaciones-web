@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'lts-pwa-v12';
+const CACHE = 'lts-pwa-v13';
 const SHELL = ['/', '/zona/', '/vivencias/', '/vivencias/martes-santo/', '/vivencias/jueves-santo/', '/logo.png', '/estilos.css', '/menu.js'];
 
 self.addEventListener('install', event => {
