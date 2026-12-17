@@ -1903,3 +1903,71 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
 .zona #app .tes-debt-table tbody tr.tes-debt-review td:first-child{
   border-left:3px solid #bd8c2f;
 }
+
+
+/* Pulido visual de Compras y despensa */
+.shopping-simple-head{margin-bottom:4px}
+.shopping-simple-eyebrow{display:block;color:var(--gd);font-size:11px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;margin-bottom:7px}
+.shopping-simple-head h2{font-size:28px;letter-spacing:-.025em}
+.shopping-simple-head p{max-width:620px;line-height:1.55}
+.shopping-tabs{margin-top:20px}
+.shopping-simple-toolbar{align-items:center}
+.shopping-simple-toolbar>label{min-width:0}
+.shopping-simple-manage{position:relative;flex:0 0 auto}
+.shopping-simple-manage>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:42px;padding:9px 14px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--dk);font-size:13px;font-weight:650;cursor:pointer}
+.shopping-simple-manage>summary::-webkit-details-marker{display:none}
+.shopping-simple-manage>summary:after{content:"＋";margin-left:10px;color:var(--gd);font-size:17px;font-weight:400}
+.shopping-simple-manage[open]>summary:after{content:"−"}
+.shopping-simple-manage .shopping-simple-list-actions{display:grid;grid-template-columns:1fr;gap:7px;position:absolute;z-index:5;right:0;top:calc(100% + 6px);width:190px;padding:9px;background:#fff;border:1px solid var(--ln);border-radius:12px;box-shadow:0 10px 28px rgba(30,20,20,.12)}
+.shopping-simple-manage .shopping-simple-list-actions button{width:100%;min-height:38px}
+.shopping-simple-add{display:block;padding:17px;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 3px 12px rgba(35,20,20,.035)}
+.shopping-simple-add-copy{display:grid;gap:3px;margin-bottom:12px}
+.shopping-simple-add-copy b{font-size:16px;color:var(--dk)}
+.shopping-simple-add-copy span{font-size:13px;color:var(--mu)}
+.shopping-simple-add-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr) auto;gap:9px;align-items:center}
+.shopping-simple-add-fields .btn{min-height:43px;white-space:nowrap}
+.shopping-simple-summary{display:flex;gap:10px;padding:14px 0 2px}
+.shopping-simple-summary>div{display:flex;align-items:baseline;gap:7px;padding:9px 13px;background:var(--sf);border:1px solid var(--ln);border-radius:10px}
+.shopping-simple-summary strong{font-size:19px;color:var(--dk);font-variant-numeric:tabular-nums}
+.shopping-simple-summary span{font-size:12px;color:var(--mu)}
+.shopping-simple-section h3{display:flex;align-items:center;gap:8px}
+.shopping-simple-section h3 span{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:var(--sf);color:var(--mu);font-size:12px;font-weight:650}
+.shopping-simple-item{background:#fff;transition:border-color .15s,background .15s}
+.shopping-simple-item:hover{border-color:color-mix(in srgb,var(--gd) 35%,var(--ln))}
+.shopping-simple-item.is-bought{background:var(--sf)}
+.shopping-simple-check{width:27px;height:27px;flex-basis:27px;border-color:#b9b0a7}
+.shopping-simple-product{row-gap:4px}
+.shopping-simple-product b{line-height:1.35}
+.shopping-simple-actions button{min-height:34px;padding:7px 9px;border-radius:7px}
+.shopping-simple-actions button:hover{background:var(--sf);color:var(--dk)}
+.shopping-expense-card{margin:18px 0;padding:20px;background:#fff;border:1px solid var(--ln);border-radius:15px;box-shadow:0 3px 12px rgba(35,20,20,.035)}
+.shopping-expense-intro h3{margin:0 0 6px;color:var(--dk);font-size:19px}
+.shopping-expense-intro p{max-width:650px;margin:0 0 17px;color:var(--mu);font-size:14px;line-height:1.55}
+.shopping-expense-form{display:grid;gap:13px}
+.shopping-expense-form>label,.shopping-expense-row label{display:grid;gap:6px;color:var(--dk);font-size:13px;font-weight:650}
+.shopping-expense-row{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(220px,1.3fr);gap:12px}
+.shopping-expense-form .t{width:100%;min-width:0}
+.shopping-expense-file span{color:var(--mu);font-size:12px;font-weight:400}
+.shopping-expense-form>button{justify-self:start;min-height:43px;padding-left:20px;padding-right:20px}
+.shopping-receipts-section{margin-top:25px}
+.shopping-receipt-item{min-height:70px}
+.shopping-receipt-status{display:inline-flex;align-items:center;width:max-content;padding:3px 8px;border-radius:20px;font-size:11px!important;font-weight:700}
+.shopping-receipt-status.is-approved{background:#e8f2e9;color:#356b3d}
+.shopping-receipt-status.is-pending{background:#f7f0dc;color:#86651c}
+.shopping-receipt-status.is-rejected{background:#f8e9e7;color:#9a4545}
+@media(max-width:600px){
+ .shopping-simple-head h2{font-size:24px}
+ .shopping-simple-toolbar{align-items:stretch}
+ .shopping-simple-manage{width:100%}
+ .shopping-simple-manage>summary{width:100%;justify-content:space-between}
+ .shopping-simple-manage .shopping-simple-list-actions{left:0;right:0;width:100%}
+ .shopping-simple-add-fields{grid-template-columns:1fr}
+ .shopping-simple-add-fields>*{width:100%}
+ .shopping-simple-summary{gap:7px}
+ .shopping-simple-summary>div{flex:1;justify-content:center;flex-wrap:wrap;gap:3px}
+ .shopping-expense-card{padding:16px}
+ .shopping-expense-row{grid-template-columns:1fr}
+ .shopping-expense-form>button{width:100%}
+ .shopping-receipt-item{align-items:center}
+ .shopping-receipt-item>a{margin-left:37px}
+}
