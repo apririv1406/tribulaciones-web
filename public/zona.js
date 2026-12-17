@@ -592,8 +592,9 @@ function cambioTurnoMarkup(turno,miTurno,disponibles,cambios,turnos,asignaciones
 }
 
 async function vCompras() {
-  const d=await api('GET','/modulos/compras');
+  const [d,cocina]=await Promise.all([api('GET','/modulos/compras'),api('GET','/modulos/cocina')]);
   const listas=d.listas||[], items=d.items||[];
+  const tickets=(cocina.tickets||[]).filter(t=>!t.turno_cocina_id&&!t.sabado_id).sort((a,b)=>String(b.creado||'').localeCompare(String(a.creado||'')));
   if(!listas.length) throw new Error('No hay listas disponibles.');
   if(!listas.some(x=>Number(x.id)===Number(COMPRAS_LISTA_ID))) COMPRAS_LISTA_ID=listas[0].id;
   const lista=listas.find(x=>Number(x.id)===Number(COMPRAS_LISTA_ID))||listas[0];
@@ -641,7 +642,21 @@ async function vCompras() {
       <input class="t" name="cantidad" maxlength="80" placeholder="Cantidad (opcional)">
       <button class="btn" type="submit">Añadir producto</button>
     </form>
-    <div class="shopping-simple-summary">${pendientes.length} pendiente${pendientes.length===1?'':'s'} · ${comprados.length} comprado${comprados.length===1?'':'s'}</div>
+    <div class="shopping-simple-summary">\${pendientes.length} pendiente\${pendientes.length===1?'':'s'} · \${comprados.length} comprado\${comprados.length===1?'':'s'}</div>
+    <section class="card" style="margin:18px 0;padding:18px">
+      <div class="tag">Justificantes de compra</div><h3 style="margin:6px 0">Registrar un gasto</h3>
+      <p class="mu">Cuando se haga una compra para el cuartel, registra el comercio, el importe y adjunta el ticket. Tesorería lo revisará antes de incorporarlo a las cuentas.</p>
+      <form data-f="compra-gasto" style="display:grid;gap:10px">
+        <label class="fl">Comercio o concepto</label><input class="t" name="comercio" required maxlength="120" placeholder="Ej.: Compra de productos para la despensa">
+        <label class="fl">Importe (€)</label><input class="t" name="importe" type="number" min="0.01" step="0.01" required placeholder="0,00">
+        <label class="fl">¿Cómo se ha pagado?</label><select class="t" name="forma_pago"><option value="tarjeta">Con la tarjeta del cuartel</option><option value="caja">Con dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select>
+        <label class="fl">Ticket o justificante (JPG, PNG, WEBP o PDF · máximo 1 MB)</label><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+        <button class="btn" type="submit">Enviar gasto a Tesorería</button>
+      </form>
+    </section>
+    <section class="shopping-simple-section"><h3>Mis justificantes</h3>
+      \${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small>'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
+    </section>
     <section class="shopping-simple-section"><h3>Por comprar</h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes.</p>'}</section>
     <section class="shopping-simple-section"><h3>Comprado</h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Aquí aparecerán los productos que marquemos como comprados.</p>'}</section>
   </div>`);
@@ -1251,6 +1266,7 @@ const FORM = {
   async 'cargo-new'(f, d) { await api('POST', '/admin/cargos', { nombre: d.get('nombre'), permiso: d.get('permiso') }); toast('Cargo creado'); render(); },
   async 'cargo-save'(f, d) { await api('PUT', '/admin/cargos/' + f.dataset.id, { nombre: d.get('nombre'), permiso: d.get('permiso') }); toast('Guardado'); render(); },
   async 'compra-add'(f,d) { await api('POST','/modulos/compras/'+f.dataset.id+'/items',{producto:d.get('producto'),cantidad:d.get('cantidad'),notas:d.get('notas')}); toast('Producto añadido a la lista compartida'); render(); },
+   async 'compra-gasto'(f,d) { const file=d.get('ticket'); if(!file||!file.size) throw new Error('Selecciona el ticket de compra'); if(file.size>1024*1024) throw new Error('El archivo no puede superar 1 MB'); const datos=await readFileData(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:null,sabado_id:null,nombre_archivo:file.name,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos}); toast('Gasto enviado a Tesorería para su validación'); render(); },
   async 'compra-edit'(f,d) { await api('PUT','/modulos/compras/items/'+f.dataset.id,{producto:d.get('producto'),cantidad:d.get('cantidad'),notas:d.get('notas')}); COMPRAS_EDITANDO_ID=null; toast('Producto actualizado'); render(); },
   async 'compra-lista-new'(f,d) { const r=await api('POST','/modulos/compras/listas',{nombre:d.get('nombre'),tipo:d.get('tipo'),anio:d.get('anio')}); COMPRAS_LISTA_ID=r.id; COMPRAS_EDITANDO_ID=null; toast('Lista creada'); render(); },
   async 'evento-save'(f,d) { const b={titulo:d.get('titulo'),tipo:d.get('tipo'),fecha:d.get('fecha'),hora:d.get('hora'),lugar:d.get('lugar'),descripcion:d.get('descripcion'),estado:d.get('estado')}; if(f.dataset.id) await api('PUT','/modulos/eventos/'+f.dataset.id,b); else await api('POST','/modulos/eventos',b); EVENTO_EDITANDO=null; toast(f.dataset.id?'Evento actualizado':'Evento publicado'); render(); },
