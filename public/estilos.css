@@ -1975,3 +1975,25 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
 
 /* Página pública: Vieja Cuaresmera. Estilos limitados a su propia página. */
 .vc-page{isolation:isolate}
+
+
+/* Histórico visual de la Vieja Cuaresmera */
+.vc-season-list{display:flex;flex-direction:column;gap:22px}
+.vc-season-card{display:grid;grid-template-columns:minmax(210px,280px) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start;padding:22px;border:1px solid rgba(91,58,43,.16);border-radius:16px;background:#fffdf8}
+.vc-season-photo{position:relative;display:flex;align-items:center;justify-content:center;min-height:250px;padding:12px;background:#f7f1e7;border-radius:12px;overflow:hidden}
+.vc-season-photo img{display:block;width:100%;height:250px;object-fit:contain}
+.vc-season-photo>span{position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:6px;background:#fffdf0;color:#4b3329;font-weight:700;font-size:13px}
+.vc-season-no-image{display:flex;align-items:center;justify-content:center;min-height:250px;width:100%;color:#796c60;font-size:14px;text-align:center}
+.vc-season-content{min-width:0}
+.vc-season-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.vc-season-heading h3{margin:0;font:600 27px 'Cormorant Garamond',Georgia,serif;color:#4b3027}
+.vc-season-status{padding:5px 9px;border-radius:20px;background:#eee4d5;color:#654333;font-size:11px;font-weight:700}
+.vc-season-meta{display:flex;gap:8px 22px;flex-wrap:wrap;margin:0 0 16px;color:#6b5b50;font-size:13px}
+.vc-season-meta p{margin:0}
+.vc-season-awards h4{margin:0 0 8px;color:#4b3027;font-size:14px;font-weight:700}
+.vc-season-awards ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+.vc-season-awards li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid rgba(91,58,43,.12);font-size:13px;line-height:1.4}
+.vc-season-awards li span{flex:0 0 42%;color:#79695d}
+.vc-season-awards li strong{flex:1;text-align:right;color:#3f3028;font-weight:600}
+.vc-season-current{border-color:rgba(129,91,55,.35);background:#fffaf0}
+@media(max-width:700px){.vc-season-card{grid-template-columns:1fr;padding:15px;gap:16px}.vc-season-photo{min-height:190px}.vc-season-photo img{height:210px}.vc-season-no-image{min-height:190px}.vc-season-heading h3{font-size:25px}.vc-season-awards ul{grid-template-columns:1fr}.vc-season-awards li span{flex-basis:40%}}
