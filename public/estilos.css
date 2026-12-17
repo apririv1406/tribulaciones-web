@@ -1544,6 +1544,11 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
 }
 
 /* Lista de la compra: interfaz sencilla y coherente con la zona privada */
+.shopping-tabs{display:flex;gap:8px;margin:18px 0 16px;padding:5px;background:var(--sf);border:1px solid var(--ln);border-radius:13px}
+.shopping-tab{flex:1;min-height:44px;padding:10px 16px;border:0;border-radius:9px;background:transparent;color:var(--mu);font:inherit;font-weight:650;cursor:pointer;transition:background .15s,color .15s}
+.shopping-tab.is-active{background:var(--gd);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.shopping-tab:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+@media(max-width:480px){.shopping-tabs{gap:4px}.shopping-tab{padding:10px 7px;font-size:13px}}
 .shopping-simple{max-width:980px;margin:0 auto}
 .shopping-simple-head h2{margin:0;font-size:26px;color:var(--dk)}
 .shopping-simple-head p{margin:6px 0 18px;color:var(--mu)}
