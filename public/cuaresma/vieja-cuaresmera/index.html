@@ -86,11 +86,11 @@
 <header><nav id="nav"><a class="logo" href="/"><img src="/logo.png" alt="Escudo de Las Tribulaciones de Sara"></a><a class="dk" href="/">Inicio</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Conócenos <span>⌄</span></button><div class="nav-menu"><a href="/historia/">Nuestra historia</a><a href="/#hermandad">Hermandad</a><a href="/#hermanas">Hermanas</a></div></div><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Cuaresma <span>⌄</span></button><div class="nav-menu"><a href="/#cuaresma">Sábados de Romanos</a><a href="/cronicas/">Crónicas</a><a href="/cuaresma/vieja-cuaresmera/">Nuestra Vieja Cuaresmera</a></div></div><a class="dk" href="/vivencias/">Vivencias</a><div class="nav-drop"><button class="dk nav-trigger" type="button" aria-haspopup="true" aria-expanded="false">Actualidad <span>⌄</span></button><div class="nav-menu"><a href="/noticias/">Noticias</a></div></div><a class="cta" href="/zona/">Zona hermana</a><button class="hb" id="hb" aria-label="Abrir menú"><i></i><i></i><i></i></button></nav></header>
 <div id="mn"></div>
 <main class="vc-page">
-  <header class="vc-intro">
+  <div class="vc-intro">
     <div class="tag">Nuestra Cuaresma</div>
     <h1>La Vieja Cuaresmera</h1>
     <p>La abuela del cuartel. Una figura que marca el paso de las semanas cuaresmales y que, desde hace años, forma parte de nuestros recuerdos y de nuestra manera de vivir los Sábados de Romanos.</p>
-  </header>
+  </div>
 
   <section class="vc-section">
     <div class="vc-section-head"><div class="tag">Una tradición de Puente Genil</div><h2>La cuenta atrás hacia el Domingo de Ramos</h2></div>
@@ -159,7 +159,7 @@
           <tr><td>2016-2017</td><td>Isabel Delgado García</td><td>Cristina Martín Estepa</td><td>Cuartel</td><td>Alicia Cosano Navas</td><td>Fátima Poyatos Borrego</td><td>María Esojo Rivas</td><td>Nuria Baena Ogalla</td><td>Cristina Leyva Celemín</td><td>Cristina Martín Estepa</td></tr>
           <tr><td>2017-2018</td><td>María Esojo Rivas</td><td>María Esojo Rivas</td><td>Cristina Martín Estepa</td><td>Nuria Baena Ogalla</td><td>Cristina Leyva Celemín</td><td>Isabel Delgado García</td><td>María Espejo Delgado</td><td>Alicia Cosano Navas</td><td>Macarena García Paniagua</td></tr>
           <tr><td>2018-2019</td><td>María Esojo Rivas</td><td>Nuria Baena Ogalla</td><td>Alba Prieto Rivas</td><td>Isabel Delgado García</td><td>Carmen Amador Cuenca</td><td>María Espejo Delgado</td><td>Cristina Martín Estepa</td><td>Macarena García Paniagua</td><td>Alicia Cosano Navas</td></tr>
-          <tr class="vc-covid"><td>2019-2020</td><td>Alicia Cosano Navas</td><td>Alba Prieto Rivas</td><td>Isabel Delgado García</td><td>—</td><td>Carmen Amador Cuenca</td><td colspan="5">Durante la Cuaresma de 2020 se sufrió la situación de confinamiento por COVID-19 y no se realizó la entrega de patas.</td></tr>
+          <tr class="vc-covid"><td>2019-2020</td><td>Alicia Cosano Navas</td><td>Alba Prieto Rivas</td><td>Isabel Delgado García</td><td>—</td><td>Carmen Amador Cuenca</td><td colspan="4">Durante la Cuaresma de 2020 se sufrió la situación de confinamiento por COVID-19 y no se realizó la entrega de patas.</td></tr>
           <tr><td>2020-2021</td><td>Alicia Cosano Navas</td><td>—</td><td>—</td><td>Cristina Martín Estepa</td><td>—</td><td>—</td><td>Pregoneras de la Exaltación de la Ausencia (Cristina Martín y Nuria Baena)</td><td>—</td><td>Alba Prieto Rivas</td></tr>
           <tr><td>2021-2022</td><td>Alicia Cosano Navas</td><td>—</td><td>Nuria Baena Ogalla</td><td>Noelia Muñoz Prieto</td><td>Cristina Reina Esojo</td><td>Carmen Amador Cuenca</td><td>María Esojo Rivas</td><td>—</td><td>Laura Bascon Lozano</td></tr>
           <tr><td>2022-2023</td><td>Alba Prieto Rivas</td><td>Anabel García</td><td>María Esojo Rivas</td><td>Alicia Cosano Navas</td><td>Cristina Leyva Celemín</td><td>Cristina Martín Estepa</td><td>Cuartel</td><td>Laura Bascon Lozano</td><td>Carmen Amador Cuenca</td></tr>
@@ -186,36 +186,29 @@
 <script>
 (function(){
   const gallery=document.getElementById('vc-gallery');
-  let loaded=0;
+  const empty=document.createElement('p');
+  let pending=20;
+  empty.className='vc-gallery-empty';
+  empty.textContent='Las fotografías de los diseños se irán incorporando a esta galería.';
+  empty.hidden=true;
+  function settled(){
+    pending--;
+    if(pending===0) empty.hidden=gallery.querySelectorAll('figure').length>0;
+  }
   for(let start=2007;start<=2026;start++){
     const season=start+'-'+(start+1);
     const figure=document.createElement('figure');
     const image=document.createElement('img');
     image.src='/img/cuaresma/pata-'+season+'.png';
     image.alt='Diseño de la pata de la Vieja Cuaresmera, temporada '+season;
-    image.loading='lazy';
-    image.onerror=function(){figure.remove();};
-    image.onload=function(){loaded++;};
+    image.onerror=function(){figure.remove();settled();};
+    image.onload=settled;
     const caption=document.createElement('figcaption');
     caption.textContent=season;
     figure.append(image,caption);
     gallery.appendChild(figure);
   }
-  const empty=document.createElement('p');
-  empty.className='vc-gallery-empty';
-  empty.textContent='Las fotografías de los diseños se irán incorporando a esta galería.';
   gallery.appendChild(empty);
-  Promise.resolve().then(function(){
-    const check=setInterval(function(){
-      if(gallery.querySelectorAll('figure').length>0){
-        empty.remove();
-        clearInterval(check);
-      }else if(!gallery.querySelector('img:not([complete])')){
-        clearInterval(check);
-      }
-    },250);
-    setTimeout(function(){if(!gallery.querySelector('figure'))empty.hidden=false;clearInterval(check);},5000);
-  });
 })();
 </script>
 <script src="/sw-register.js?v=20261113-02" defer></script>
