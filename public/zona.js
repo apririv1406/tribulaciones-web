@@ -419,6 +419,46 @@ const ALERGIAS_TAGS = ['Sin gluten (celiaquía)','Sin lactosa','Frutos secos','M
 const euros = n => (Number(n || 0) / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const fechaBonita = f => f ? new Date(`${f}T12:00:00`).toLocaleDateString('es-ES') : '—';
 const readFileData = file => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('No se ha podido leer el archivo')); r.readAsDataURL(file); });
+async function prepararTicket(file) {
+  const maxBytes = 1024 * 1024;
+  if (file.size <= maxBytes) return { datos: await readFileData(file), nombre_archivo: file.name };
+  if (file.type === 'application/pdf') throw new Error('El PDF supera 1 MB. Los PDF se mantienen originales para conservar su calidad; prueba a optimizarlo antes de subirlo.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('El archivo debe ser JPG, PNG, WEBP o PDF.');
+  const original = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se puede leer la imagen'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('No se puede abrir la imagen'));
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  let scale = Math.min(1, 1800 / Math.max(original.naturalWidth, original.naturalHeight));
+  for (let intento = 0; intento < 7; intento++) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(original.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(original.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('No se ha podido preparar la imagen');
+    ctx.drawImage(original, 0, 0, canvas.width, canvas.height);
+    const calidad = Math.max(0.42, 0.82 - intento * 0.07);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', calidad));
+    if (blob && blob.size <= 950 * 1024) {
+      const datos = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se ha podido preparar la imagen comprimida'));
+        reader.readAsDataURL(blob);
+      });
+      const base = file.name.replace(/\.[^.]+$/, '') || 'ticket';
+      return { datos, nombre_archivo: base + '.jpg' };
+    }
+    scale *= 0.82;
+  }
+  throw new Error('No se ha podido reducir la imagen lo suficiente. Prueba con otra fotografía.');
+}
 
 function fechaISOlocal(d) {
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -678,7 +718,7 @@ async function vCompras() {
           <label>Importe (€)<input class="t" name="importe" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
           <label>Forma de pago<select class="t" name="forma_pago"><option value="tarjeta">Tarjeta del cuartel</option><option value="caja">Dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select></label>
         </div>
-        <label class="shopping-expense-file">Ticket o justificante <span>JPG, PNG, WEBP o PDF · máximo 1 MB</span><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+        <label class="shopping-expense-file">Ticket o justificante <span>JPG, PNG, WEBP o PDF · las imágenes se comprimen automáticamente; PDF máximo 1 MB</span><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
         <button class="btn" type="submit">Enviar a Tesorería</button>
       </form>
     </section>
@@ -733,7 +773,7 @@ async function vCocina() {
     ${admin ? `<div class="sec" style="padding:14px 0 0"><b>Gestionar asignación</b><form data-f="cocina-asignar" data-id="${t.id}" style="margin-top:8px"><div class="grid">${selectsAsignacionCocina(d,asignadas)}</div><button class="chip on" style="margin-top:10px">Guardar asignación</button></form>
     <details style="margin-top:14px"><summary class="chip">Editar turno</summary><form data-f="cocina-edit" data-id="${t.id}" style="margin-top:12px"><div class="row"><div style="flex:1 1 140px">${campo('fecha','Fecha','type="date" required value="'+esc(t.fecha)+'"')}</div><div style="flex:1 1 130px">${campo('turno','Turno','value="'+esc(t.turno || '')+'"')}</div><div style="flex:1 1 180px">${campo('responsable','Responsable','value="'+esc(t.responsable || '')+'"')}</div></div><label class="fl">Menú</label><textarea class="t" name="menu" rows="5" placeholder="Tapas fijas: tabla de embutidos, aceitunas, patatas, pan y ochos.&#10;Tapas: ...&#10;Plato adicional: ...&#10;Plato principal: ...&#10;Postre: ...">${esc(t.menu || '')}</textarea><label class="fl">Observaciones</label><textarea class="t" name="observaciones" rows="2">${esc(t.observaciones || '')}</textarea><button class="chip on" style="margin-top:10px">Guardar cambios</button></form></details><p style="margin:14px 0 0"><button class="chip" data-a="cocina-del" data-id="${t.id}">Eliminar turno</button></p></div>` : miTurno ? `<div class="sec" style="padding:14px 0 0"><details><summary class="chip">Informar del menú</summary><form data-f="cocina-edit" data-menu-only="1" data-id="${t.id}" style="margin-top:12px"><label class="fl">Menú del sábado</label><textarea class="t" name="menu" rows="6" placeholder="Tapas fijas: tabla de embutidos, aceitunas, patatas, pan y ochos.&#10;Tapas: ...&#10;Plato adicional: ...&#10;Plato principal: ...&#10;Postre: ...">${esc(t.menu || '')}</textarea><button class="chip on" style="margin-top:10px">Guardar menú</button></form></details></div>` : ''}
     <section class="sec"><div class="tag">Compras</div><h3>Tickets del turno</h3>${gastos.length ? gastos.map(x=>`<div class="mv"><div class="x"><b>${esc(x.nombre_archivo)}</b><br><small class="mu">${fechaBonita((x.creado||'').slice(0,10))}</small></div><a class="chip" target="_blank" href="/api/modulos/cocina/tickets/${x.id}">Abrir</a></div>`).join('') : '<p class="mu">No hay tickets asociados.</p>'}
-    ${(d.asignaciones.some(a=>a.turno_id===t.id && a.hermana_id===ME.id)||admin) ? `<form data-f="cocina-ticket" style="margin-top:12px"><input type="hidden" name="turno_cocina_id" value="${t.id}"><label class="fl">Comercio o concepto</label><input class="t" name="comercio" required placeholder="Ej.: Mercadona"><label class="fl">Importe (€)</label><input class="t" name="importe" type="number" min="0.01" step="0.01" required><label class="fl">¿Cómo se ha pagado?</label><select class="t" name="forma_pago"><option value="tarjeta">Con la tarjeta del grupo</option><option value="caja">Con dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select><label class="fl">Foto del ticket (máx. 1 MB)</label><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required><button class="btn" style="margin-top:10px">Enviar ticket a Tesorería</button></form>` : ''}
+    ${(d.asignaciones.some(a=>a.turno_id===t.id && a.hermana_id===ME.id)||admin) ? `<form data-f="cocina-ticket" style="margin-top:12px"><input type="hidden" name="turno_cocina_id" value="${t.id}"><label class="fl">Comercio o concepto</label><input class="t" name="comercio" required placeholder="Ej.: Mercadona"><label class="fl">Importe (€)</label><input class="t" name="importe" type="number" min="0.01" step="0.01" required><label class="fl">¿Cómo se ha pagado?</label><select class="t" name="forma_pago"><option value="tarjeta">Con la tarjeta del grupo</option><option value="caja">Con dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select><label class="fl">Foto del ticket · las imágenes se comprimen automáticamente (PDF máx. 1 MB)</label><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required><button class="btn" style="margin-top:10px">Enviar ticket a Tesorería</button></form>` : ''}
     </section></article>`;
   }).join('');
   let contenido = '';
@@ -1293,7 +1333,7 @@ const FORM = {
   async 'cargo-new'(f, d) { await api('POST', '/admin/cargos', { nombre: d.get('nombre'), permiso: d.get('permiso') }); toast('Cargo creado'); render(); },
   async 'cargo-save'(f, d) { await api('PUT', '/admin/cargos/' + f.dataset.id, { nombre: d.get('nombre'), permiso: d.get('permiso') }); toast('Guardado'); render(); },
   async 'compra-add'(f,d) { await api('POST','/modulos/compras/'+f.dataset.id+'/items',{producto:d.get('producto'),cantidad:d.get('cantidad'),notas:d.get('notas')}); toast('Producto añadido a la lista compartida'); render(); },
-   async 'compra-gasto'(f,d) { const file=d.get('ticket'); if(!file||!file.size) throw new Error('Selecciona el ticket de compra'); if(file.size>1024*1024) throw new Error('El archivo no puede superar 1 MB'); const datos=await readFileData(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:null,sabado_id:null,nombre_archivo:file.name,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos}); toast('Gasto enviado a Tesorería para su validación'); render(); },
+   async 'compra-gasto'(f,d) { const file=d.get('ticket'); if(!file||!file.size) throw new Error('Selecciona el ticket de compra'); const preparado=await prepararTicket(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:null,sabado_id:null,nombre_archivo:preparado.nombre_archivo,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos:preparado.datos}); toast('Gasto enviado a Tesorería para su validación'); render(); },
   async 'compra-edit'(f,d) { await api('PUT','/modulos/compras/items/'+f.dataset.id,{producto:d.get('producto'),cantidad:d.get('cantidad'),notas:d.get('notas')}); COMPRAS_EDITANDO_ID=null; toast('Producto actualizado'); render(); },
   async 'compra-lista-new'(f,d) { const r=await api('POST','/modulos/compras/listas',{nombre:d.get('nombre'),tipo:d.get('tipo'),anio:d.get('anio')}); COMPRAS_LISTA_ID=r.id; COMPRAS_EDITANDO_ID=null; toast('Lista creada'); render(); },
   async 'evento-save'(f,d) { const b={titulo:d.get('titulo'),tipo:d.get('tipo'),fecha:d.get('fecha'),hora:d.get('hora'),lugar:d.get('lugar'),descripcion:d.get('descripcion'),estado:d.get('estado')}; if(f.dataset.id) await api('PUT','/modulos/eventos/'+f.dataset.id,b); else await api('POST','/modulos/eventos',b); EVENTO_EDITANDO=null; toast(f.dataset.id?'Evento actualizado':'Evento publicado'); render(); },
@@ -1321,7 +1361,7 @@ const FORM = {
   async 'cocina-intercambio'(f,d) { const partes=String(d.get('destino')||'').split(':').map(Number); if(partes.length!==2||!partes[0]||!partes[1]) throw new Error('Selecciona el sábado y la hermana con quien intercambiar'); if(!await confirmarAccion('Se intercambiarán las asignaciones de los dos sábados. ¿Quieres continuar?','Confirmar intercambio')) return; await api('POST','/modulos/cocina/'+f.dataset.id+'/intercambio',{turno_destino_id:partes[0],hermana_destino_id:partes[1]}); toast('Intercambio de sábados registrado'); render(); },
   async 'cocina-asignar'(f,d) { await api('PUT','/modulos/cocina/'+f.dataset.id+'/asignacion',{hermanas:d.getAll('hermana')}); toast('Asignación de cocina guardada'); render(); },
   async 'cocina-edit'(f,d) { const datos = f.dataset.menuOnly ? {menu:d.get('menu')} : {fecha:d.get('fecha'),turno:d.get('turno'),responsable:d.get('responsable'),presupuesto:d.get('presupuesto'),menu:d.get('menu'),observaciones:d.get('observaciones')}; await api('PUT','/modulos/cocina/'+f.dataset.id,datos); toast(f.dataset.menuOnly ? 'Menú actualizado' : 'Turno actualizado'); render(); },
-  async 'cocina-ticket'(f,d) { const file=d.get('ticket'); if(!file || !file.size) throw new Error('Selecciona un ticket'); if(file.size>1024*1024) throw new Error('El archivo no puede superar 1 MB'); const datos=await readFileData(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:d.get('turno_cocina_id')||null,nombre_archivo:file.name,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos}); toast('Ticket enviado a Tesorería'); render(); },
+  async 'cocina-ticket'(f,d) { const file=d.get('ticket'); if(!file || !file.size) throw new Error('Selecciona un ticket'); const preparado=await prepararTicket(file); await api('POST','/modulos/cocina/tickets',{turno_cocina_id:d.get('turno_cocina_id')||null,nombre_archivo:preparado.nombre_archivo,comercio:d.get('comercio'),importe:d.get('importe'),forma_pago:d.get('forma_pago'),datos:preparado.datos}); toast('Ticket enviado a Tesorería'); render(); },
   async alergias(f,d) { await api('PUT','/modulos/alergias',{alergias:d.getAll('alergia').concat(d.get('alergias')||'').filter(Boolean).join(', '),observaciones:d.get('observaciones')}); toast('Información guardada'); render(); },
   async 'junta-new'(f,d) { const w=window.open('about:blank','_blank'); try { const datos={fecha:d.get('fecha'),hora:d.get('hora'),lugar:d.get('lugar'),convocatoria:d.get('convocatoria'),orden_dia:d.get('orden_dia')}; await api('POST','/modulos/actas/juntas',datos); const mensaje=`Las Tribulaciones de Sara · Convocatoria de junta\n\nFecha: ${datos.fecha}\nHora: ${datos.hora||'Por confirmar'}\nLugar: ${datos.lugar||'Por confirmar'}\n\nOrden del día:\n${datos.orden_dia||'Por determinar'}\n\n${datos.convocatoria||''}`; const enlace='https://wa.me/?text='+encodeURIComponent(mensaje); if(w) w.location.href=enlace; else location.href=enlace; toast('Junta creada. Revisa el mensaje y selecciona el grupo o contacto en WhatsApp.'); render(); } catch(e) { if(w) w.close(); throw e; } },
   async 'junta-edit'(f,d) { await api('PUT','/modulos/actas/juntas/'+f.dataset.id,{fecha:d.get('fecha'),hora:d.get('hora'),lugar:d.get('lugar'),estado:d.get('estado'),convocatoria:d.get('convocatoria'),orden_dia:d.get('orden_dia')}); toast('Convocatoria actualizada'); render(); },
@@ -1344,7 +1384,7 @@ const FORM = {
   async 'tes-fijo'(f,d) { await api('POST','/modulos/tesoreria/gastos-fijos',{concepto:d.get('concepto'),categoria:d.get('categoria'),importe:d.get('importe'),periodicidad:d.get('periodicidad'),dia:d.get('dia'),mes:d.get('mes'),cuenta:d.get('cuenta'),variable:d.has('variable')}); TES_NEW_FIXED_MODAL=false; toast('Gasto fijo añadido'); render(); },
   async 'tes-fijo-edit'(f,d) { await api('PUT','/modulos/tesoreria/gastos-fijos/'+f.dataset.id,{concepto:d.get('concepto'),categoria:d.get('categoria'),importe:d.get('importe'),periodicidad:d.get('periodicidad'),dia:d.get('dia'),mes:d.get('mes'),cuenta:d.get('cuenta'),variable:d.has('variable'),activo:d.has('activo')}); toast('Gasto fijo actualizado'); render(); },
   async 'tes-fijo-registrar'(f,d) { await api('POST','/modulos/tesoreria/gastos-fijos/'+f.dataset.id+'/registrar',{periodo:d.get('periodo'),importe:d.get('importe')}); toast('Gasto fijo enviado a validación'); render(); },
-  async 'tes-ticket'(f,d) { const file=d.get('ticket'); if(!file || !file.size) throw new Error('Selecciona un ticket'); if(file.size>1024*1024) throw new Error('El archivo no puede superar 1 MB'); const datos=await readFileData(file); await api('POST','/modulos/tesoreria/tickets',{movimiento_id:d.get('movimiento_id')||null,sabado_id:d.get('sabado_id')||null,nombre_archivo:file.name,datos}); toast('Ticket guardado'); render(); },
+  async 'tes-ticket'(f,d) { const file=d.get('ticket'); if(!file || !file.size) throw new Error('Selecciona un ticket'); const preparado=await prepararTicket(file); await api('POST','/modulos/tesoreria/tickets',{movimiento_id:d.get('movimiento_id')||null,sabado_id:d.get('sabado_id')||null,nombre_archivo:preparado.nombre_archivo,datos:preparado.datos}); toast('Ticket guardado'); render(); },
   async 'tes-ticket-link'(f,d) { await api('PUT','/modulos/tesoreria/tickets/'+f.dataset.id,{movimiento_id:d.get('movimiento_id')||null}); toast('Ticket vinculado al movimiento'); render(); },
   async 'tes-ticket-review'(f,d) { await api('PUT','/modulos/tesoreria/tickets/'+f.dataset.id,{incluir:true,categoria:d.get('categoria'),cuenta:d.get('cuenta'),importe:d.get('importe')}); toast('Gasto incluido en contabilidad'); render(); },
   async 'tes-ticket-reembolso'(f,d) { await api('POST','/modulos/tesoreria/tickets/'+f.dataset.id+'/reembolsar',{fecha:d.get('fecha'),cuenta:d.get('cuenta')}); toast('Reembolso registrado'); render(); },
