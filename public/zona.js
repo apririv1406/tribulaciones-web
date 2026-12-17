@@ -5,7 +5,7 @@ const iniciales = n => esc(String(n).split(' ').map(w => w[0]).slice(0, 2).join(
 const fechaHoyLocal = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const GSVG = '<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.600 2.400 30.200 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.800 6.100C12.300 13.600 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.500 5.800c4.400-4.100 7.100-10.100 7.100-17.500z"/><path fill="#FBBC05" d="M10.400 28.700A14.500 14.500 0 0 1 9.500 24c0-1.600.3-3.200.9-4.700l-7.800-6.100A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.800-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.700-4.100-13.600-9.800l-7.800 6.100C6.500 42.600 14.600 48 24 48z"/></svg>';
 let LARDERO_TIMER = null;
-let CAL_MES = new Date(new Date().getFullYear(), new Date().getMonth(), 1), ME = null, ME_REAL = null, VISTA_HERMANA = false, NOTICIA_EDITANDO = null, MENU = false, LAST = '', PAGO_MODAL = false, SAB_TAB = 'prox', CUENTA_TAB = 'deb', COCINA_TAB = 'mis', TES_TAB = 'res', TES_HIST_PAGE = 1, TES_HIST_PAGE_SIZE = 20, TES_CFG_TAB = 'pre', TES_REC_TAB = 'mes', TES_REPORT_FROM = '2026-08-01', TES_REPORT_TO = fechaHoyLocal(), TES_IMPORT_FILE = '', TES_NEW_FIXED_MODAL = false, TES_MOV_MODAL = false, TES_EDIT_MOV_ID = null, TES_TRANSFER_MODAL = false, ADMIN_HERM_TAB = 'her', ACTAS_TAB = 'conv', COCINA_SORTEO_RESULTADO = [], COMPRAS_LISTA_ID = null, COMPRAS_EDITANDO_ID = null, TES_FILTRO = { tipo:'todos', desde:'', hasta:'', texto:'', cuenta:'', hermana:'', anio:'', categoria:'' };
+let CAL_MES = new Date(new Date().getFullYear(), new Date().getMonth(), 1), ME = null, ME_REAL = null, VISTA_HERMANA = false, NOTICIA_EDITANDO = null, MENU = false, LAST = '', PAGO_MODAL = false, SAB_TAB = 'prox', CUENTA_TAB = 'deb', COCINA_TAB = 'mis', TES_TAB = 'res', TES_HIST_PAGE = 1, TES_HIST_PAGE_SIZE = 20, TES_CFG_TAB = 'pre', TES_REC_TAB = 'mes', TES_REPORT_FROM = '2026-08-01', TES_REPORT_TO = fechaHoyLocal(), TES_IMPORT_FILE = '', TES_NEW_FIXED_MODAL = false, TES_MOV_MODAL = false, TES_EDIT_MOV_ID = null, TES_TRANSFER_MODAL = false, ADMIN_HERM_TAB = 'her', ACTAS_TAB = 'conv', COCINA_SORTEO_RESULTADO = [], COMPRAS_LISTA_ID = null, COMPRAS_EDITANDO_ID = null, COMPRAS_TAB = 'lista', TES_FILTRO = { tipo:'todos', desde:'', hasta:'', texto:'', cuenta:'', hermana:'', anio:'', categoria:'' };
 
 let TES_DATA_CACHE = null, TES_DATA_CACHE_AT = 0, TES_DATA_CACHE_PROMISE = null;
 let TES_HIST_CACHE = null, TES_HIST_CACHE_PROMISE = null;
@@ -615,6 +615,11 @@ async function vCompras() {
   };
   shell(`<div class="shopping-simple">
     <div class="shopping-simple-head"><div><h2>Lista de la compra</h2><p>Lista compartida. Añade lo que haga falta y marca lo que ya hayamos comprado.</p></div></div>
+    <div class="shopping-tabs" role="tablist" aria-label="Secciones de compras">
+      <button type="button" class="shopping-tab ${COMPRAS_TAB==='lista'?'is-active':''}" role="tab" aria-selected="${COMPRAS_TAB==='lista'}" data-a="compras-tab-lista">Lista de la compra</button>
+      <button type="button" class="shopping-tab ${COMPRAS_TAB==='justificantes'?'is-active':''}" role="tab" aria-selected="${COMPRAS_TAB==='justificantes'}" data-a="compras-tab-justificantes">Justificantes</button>
+    </div>
+<div data-compras-pane="lista" ${COMPRAS_TAB==='lista'?'':'hidden'}>
 <div class="shopping-simple-toolbar">
       <label><span>Mis listas</span><select class="t" id="compras-lista">${listas.map(x=>`<option value="${x.id}" ${Number(x.id)===Number(lista.id)?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></label>
       <div class="shopping-simple-list-actions">
@@ -643,6 +648,11 @@ async function vCompras() {
       <button class="btn" type="submit">Añadir producto</button>
     </form>
     <div class="shopping-simple-summary">${pendientes.length} pendiente${pendientes.length===1?'':'s'} · ${comprados.length} comprado${comprados.length===1?'':'s'}</div>
+
+    <section class="shopping-simple-section"><h3>Por comprar</h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes.</p>'}</section>
+    <section class="shopping-simple-section"><h3>Comprado</h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Aquí aparecerán los productos que marquemos como comprados.</p>'}</section>
+</div>
+<div data-compras-pane="justificantes" ${COMPRAS_TAB==='justificantes'?'':'hidden'}>
     <section class="card" style="margin:18px 0;padding:18px">
       <div class="tag">Justificantes de compra</div><h3 style="margin:6px 0">Registrar un gasto</h3>
       <p class="mu">Cuando se haga una compra para el cuartel, registra el comercio, el importe y adjunta el ticket. Tesorería lo revisará antes de incorporarlo a las cuentas.</p>
@@ -657,8 +667,7 @@ async function vCompras() {
     <section class="shopping-simple-section"><h3>Mis justificantes</h3>
       ${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small>'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
     </section>
-    <section class="shopping-simple-section"><h3>Por comprar</h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes.</p>'}</section>
-    <section class="shopping-simple-section"><h3>Comprado</h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Aquí aparecerán los productos que marquemos como comprados.</p>'}</section>
+</div>
   </div>`);
 }
 
@@ -1345,6 +1354,8 @@ function actualizarResumenRSVP(form) {
 }
 
 const ACT = {
+  'compras-tab-lista'() { COMPRAS_TAB='lista'; render(); },
+  'compras-tab-justificantes'() { COMPRAS_TAB='justificantes'; render(); },
   'resumen-mensual-open'() { location.hash='#/resumen-mensual'; },
   'tes-mov-edit'(el) { TES_EDIT_MOV_ID=Number(el.dataset.id); TES_MOV_MODAL=false; TES_TRANSFER_MODAL=false; render(); },
   'tes-mov-open'() { TES_EDIT_MOV_ID=null; TES_MOV_MODAL=true; TES_TRANSFER_MODAL=false; render(); },
