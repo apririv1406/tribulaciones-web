@@ -614,18 +614,25 @@ async function vCompras() {
     </article>`;
   };
   shell(`<div class="shopping-simple">
-    <div class="shopping-simple-head"><div><h2>Lista de la compra</h2><p>Lista compartida. Añade lo que haga falta y marca lo que ya hayamos comprado.</p></div></div>
+    <header class="shopping-simple-head">
+      <span class="shopping-simple-eyebrow">Organización del cuartel</span>
+      <h2>Compras y despensa</h2>
+      <p>Organiza lo que necesitamos y consulta los gastos de las compras del cuartel.</p>
+    </header>
     <div class="shopping-tabs" role="tablist" aria-label="Secciones de compras">
       <button type="button" class="shopping-tab ${COMPRAS_TAB==='lista'?'is-active':''}" role="tab" aria-selected="${COMPRAS_TAB==='lista'}" data-a="compras-tab-lista">Lista de la compra</button>
       <button type="button" class="shopping-tab ${COMPRAS_TAB==='justificantes'?'is-active':''}" role="tab" aria-selected="${COMPRAS_TAB==='justificantes'}" data-a="compras-tab-justificantes">Justificantes</button>
     </div>
 <div data-compras-pane="lista" ${COMPRAS_TAB==='lista'?'':'hidden'}>
 <div class="shopping-simple-toolbar">
-      <label><span>Mis listas</span><select class="t" id="compras-lista">${listas.map(x=>`<option value="${x.id}" ${Number(x.id)===Number(lista.id)?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></label>
-      <div class="shopping-simple-list-actions">
-        <button class="btn" type="button" data-a="compra-duplicar" data-id="${lista.id}">Duplicar lista</button>
-        <button class="shopping-simple-delete-list" type="button" data-a="compra-lista-del" data-id="${lista.id}">Eliminar lista</button>
-      </div>
+      <label><span>Lista activa</span><select class="t" id="compras-lista">${listas.map(x=>`<option value="${x.id}" ${Number(x.id)===Number(lista.id)?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+      <details class="shopping-simple-manage">
+        <summary>Gestionar lista</summary>
+        <div class="shopping-simple-list-actions">
+          <button class="btn" type="button" data-a="compra-duplicar" data-id="${lista.id}">Duplicar lista</button>
+          <button class="shopping-simple-delete-list" type="button" data-a="compra-lista-del" data-id="${lista.id}">Eliminar lista</button>
+        </div>
+      </details>
       ${lista.creado_por_nombre?'<p class="shopping-simple-list-meta">Creada por '+esc(lista.creado_por_nombre)+'</p>':''}
     </div>
 
@@ -643,29 +650,40 @@ async function vCompras() {
 </form>
     </details>
     <form data-f="compra-add" data-id="${lista.id}" class="shopping-simple-add">
-      <input class="t" name="producto" required maxlength="140" placeholder="¿Qué tenemos que comprar?">
-      <input class="t" name="cantidad" maxlength="80" placeholder="Cantidad (opcional)">
-      <button class="btn" type="submit">Añadir producto</button>
+      <div class="shopping-simple-add-copy"><b>Añadir producto</b><span>Incluye lo que hace falta para la próxima compra.</span></div>
+      <div class="shopping-simple-add-fields">
+        <input class="t" name="producto" required maxlength="140" placeholder="Ej.: aceite, servilletas, agua…" aria-label="Producto">
+        <input class="t" name="cantidad" maxlength="80" placeholder="Cantidad (opcional)" aria-label="Cantidad">
+        <button class="btn" type="submit">Añadir a la lista</button>
+      </div>
     </form>
-    <div class="shopping-simple-summary">${pendientes.length} pendiente${pendientes.length===1?'':'s'} · ${comprados.length} comprado${comprados.length===1?'':'s'}</div>
+    <div class="shopping-simple-summary" aria-live="polite">
+      <div><strong>${pendientes.length}</strong><span>Por comprar</span></div>
+      <div><strong>${comprados.length}</strong><span>Ya comprados</span></div>
+    </div>
 
-    <section class="shopping-simple-section"><h3>Por comprar</h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes.</p>'}</section>
-    <section class="shopping-simple-section"><h3>Comprado</h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Aquí aparecerán los productos que marquemos como comprados.</p>'}</section>
+    <section class="shopping-simple-section"><h3>Por comprar <span>${pendientes.length}</span></h3>${pendientes.length?pendientes.map(fila).join(''):'<p class="shopping-simple-empty">No hay productos pendientes. ¡Todo al día!</p>'}</section>
+    <section class="shopping-simple-section"><h3>Comprado <span>${comprados.length}</span></h3>${comprados.length?comprados.map(fila).join(''):'<p class="shopping-simple-empty">Los productos que marquemos como comprados aparecerán aquí.</p>'}</section>
 </div>
 <div data-compras-pane="justificantes" ${COMPRAS_TAB==='justificantes'?'':'hidden'}>
-    <section class="card" style="margin:18px 0;padding:18px">
-      <div class="tag">Justificantes de compra</div><h3 style="margin:6px 0">Registrar un gasto</h3>
-      <p class="mu">Cuando se haga una compra para el cuartel, registra el comercio, el importe y adjunta el ticket. Tesorería lo revisará antes de incorporarlo a las cuentas.</p>
-      <form data-f="compra-gasto" style="display:grid;gap:10px">
-        <label class="fl">Comercio o concepto</label><input class="t" name="comercio" required maxlength="120" placeholder="Ej.: Compra de productos para la despensa">
-        <label class="fl">Importe (€)</label><input class="t" name="importe" type="number" min="0.01" step="0.01" required placeholder="0,00">
-        <label class="fl">¿Cómo se ha pagado?</label><select class="t" name="forma_pago"><option value="tarjeta">Con la tarjeta del cuartel</option><option value="caja">Con dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select>
-        <label class="fl">Ticket o justificante (JPG, PNG, WEBP o PDF · máximo 1 MB)</label><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required>
-        <button class="btn" type="submit">Enviar gasto a Tesorería</button>
+    <section class="shopping-expense-card">
+      <div class="shopping-expense-intro">
+        <span class="shopping-simple-eyebrow">Nuevo justificante</span>
+        <h3>Registrar una compra</h3>
+        <p>Indica los datos del gasto y adjunta el ticket. Tesorería lo revisará antes de incorporarlo a las cuentas.</p>
+      </div>
+      <form data-f="compra-gasto" class="shopping-expense-form">
+        <label>Comercio o concepto<input class="t" name="comercio" required maxlength="120" placeholder="Ej.: Compra para la despensa"></label>
+        <div class="shopping-expense-row">
+          <label>Importe (€)<input class="t" name="importe" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
+          <label>Forma de pago<select class="t" name="forma_pago"><option value="tarjeta">Tarjeta del cuartel</option><option value="caja">Dinero de la caja</option><option value="yo">Lo he adelantado yo</option></select></label>
+        </div>
+        <label class="shopping-expense-file">Ticket o justificante <span>JPG, PNG, WEBP o PDF · máximo 1 MB</span><input class="t" type="file" name="ticket" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+        <button class="btn" type="submit">Enviar a Tesorería</button>
       </form>
     </section>
-    <section class="shopping-simple-section"><h3>Mis justificantes</h3>
-      ${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small>'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
+    <section class="shopping-simple-section shopping-receipts-section"><h3>Mis justificantes <span>${tickets.length}</span></h3>
+      ${tickets.length?tickets.map(t=>{const estado=t.estado==='incluido'?'Validado':t.estado==='rechazado'?'Rechazado':'Pendiente de validar';const estadoClase=t.estado==='incluido'?'is-approved':t.estado==='rechazado'?'is-rejected':'is-pending';const detalle=t.forma_pago==='yo'?(t.reembolsado?' · Reembolsado':' · Adelanto pendiente de reembolso'):'';return '<article class="shopping-simple-item shopping-receipt-item"><div class="shopping-simple-product"><b>'+esc(t.comercio||t.nombre_archivo)+'</b><span>'+euros(t.importe_centimos||0)+' · '+fechaBonita((t.creado||'').slice(0,10))+'</span><small class="shopping-receipt-status '+estadoClase+'">'+estado+detalle+'</small></div><a class="chip" target="_blank" rel="noopener" href="/api/modulos/cocina/tickets/'+Number(t.id)+'">Ver ticket</a></article>';}).join(''):'<p class="shopping-simple-empty">Todavía no has registrado gastos de compra.</p>'}
     </section>
 </div>
   </div>`);
