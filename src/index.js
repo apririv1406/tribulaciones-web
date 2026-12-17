@@ -90,7 +90,7 @@ export default {
       if (article && (req.method === 'GET' || req.method === 'HEAD')) {
         await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await paginaContenido(env, decodeURIComponent(article[2]), url.origin, article[1] === 'cronicas' ? 'cronica' : 'noticia');
       }
-      if (!p.startsWith('/api/') && !p.startsWith('/media/')) return env.ASSETS.fetch(req);
+      if (!p.startsWith('/api/') && !p.startsWith('/media/') && p !== '/viv-image') return env.ASSETS.fetch(req);
       await init(env, { method: req.method, path: p, ray: req.headers.get('cf-ray') }); return await route(req, env, url, p);
     } catch (e) {
       console.error('[FETCH_DIAGNOSTICO] ' + JSON.stringify({ method: req.method, path: p, ray: req.headers.get('cf-ray'), error: detalleError(e), timestamp: new Date().toISOString() }));
