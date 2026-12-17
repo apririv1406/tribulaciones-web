@@ -1971,3 +1971,7 @@ nav .nav-menu:before{content:"";position:absolute;left:0;right:0;top:-8px;height
  .shopping-receipt-item{align-items:center}
  .shopping-receipt-item>a{margin-left:37px}
 }
+
+
+/* Página pública: Vieja Cuaresmera. Estilos limitados a su propia página. */
+.vc-page{isolation:isolate}
