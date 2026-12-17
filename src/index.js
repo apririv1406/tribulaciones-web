@@ -99,11 +99,38 @@ export default {
   },
 };
 
+
+/* ---------- imágenes históricas de Blogger ---------- */
+async function vivImage(url) {
+  const raw = url.searchParams.get('url');
+  if (!raw) return new Response('Falta la imagen', { status: 400 });
+  let source;
+  try { source = new URL(raw); } catch { return new Response('URL no válida', { status: 400 }); }
+  if (source.protocol !== 'https:' || source.hostname !== 'blogger.googleusercontent.com' || !source.pathname.startsWith('/img/')) {
+    return new Response('Origen de imagen no permitido', { status: 403 });
+  }
+  const upstream = await fetch(source.toString(), {
+    headers: { 'Referer': 'https://www.blogger.com/', 'User-Agent': 'Mozilla/5.0' },
+    cf: { cacheTtl: 86400, cacheEverything: true }
+  });
+  if (!upstream.ok) return new Response('No se pudo obtener la fotografía', { status: upstream.status });
+  const type = upstream.headers.get('content-type') || '';
+  if (!type.startsWith('image/')) return new Response('El origen no devolvió una imagen', { status: 502 });
+  const headers = new Headers({
+    'Content-Type': type,
+    'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+    'X-Content-Type-Options': 'nosniff',
+    'Access-Control-Allow-Origin': '*'
+  });
+  return new Response(upstream.body, { status: 200, headers });
+}
+
 /* ---------- enrutado ---------- */
 async function route(req, env, url, p) {
   const m = req.method;
   if (m !== 'GET' && m !== 'HEAD' && req.headers.get('x-requested-with') !== 'fetch') return E('Petición no válida', 403);
   let r;
+  if (m === 'GET' && p === '/viv-image') return vivImage(url);
   if (m === 'GET' && (r = p.match(/^\/media\/(\d+)$/))) return media(req, env, +r[1]);
   if (m === 'GET' && p === '/api/public') return publico(env);
   if (m === 'GET' && p === '/api/noticias') return noticiasPublicas(env, 'noticia');
