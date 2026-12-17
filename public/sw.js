@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE = 'lts-pwa-v11';
-const SHELL = ['/', '/zona/', '/vivencias/', '/vivencias/martes-santo/', '/vivencias/jueves-santo/', '/logo.png', '/estilos.css'];
+const CACHE = 'lts-pwa-v12';
+const SHELL = ['/', '/zona/', '/vivencias/', '/vivencias/martes-santo/', '/vivencias/jueves-santo/', '/logo.png', '/estilos.css', '/menu.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
