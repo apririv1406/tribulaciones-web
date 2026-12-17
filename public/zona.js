@@ -965,7 +965,8 @@ async function vTesoreria() {
   const gastosFiltrados=movimientosVisibles.filter(x=>!x.traspaso_id&&x.tipo==='gasto').reduce((n,x)=>n+Number(x.importe_centimos||0),0);
   const periodoActual=fechaHoyLocal().slice(0,7);
   const pendienteCobro=(d.cuotas_pendientes||[]).reduce((n,x)=>n+Number(x.restante_centimos||0),0)+(d.cargos_pendientes||[]).reduce((n,x)=>n+Number(x.restante_centimos||0),0);
-  const pendientesRevision=(d.pagos_pendientes||[]).length+(d.movimientos_pendientes||[]).length+(d.tickets||[]).filter(x=>x.estado==='pendiente'||(!x.estado&&!x.movimiento_id)).length;
+  const ticketsPendientesRevision=(d.tickets||[]).filter(x=>x.estado==='pendiente'||(!x.estado&&!x.movimiento_id)).length;
+  const pendientesRevision=(d.pagos_pendientes||[]).length+(d.movimientos_pendientes||[]).length+ticketsPendientesRevision;
    const movimientosPeriodoInforme=(d.movimientos||[]).filter(x=>x.fecha>=TES_REPORT_FROM&&x.fecha<=TES_REPORT_TO);
    const contabilizadosActualesInforme=movimientosPeriodoInforme.filter(x=>x.afecta_resultado!==0&&!x.traspaso_id&&(x.tipo==='ingreso'||x.tipo==='gasto'));
    const normalizarConceptoInforme=x=>String(x.concepto||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1192,7 +1193,7 @@ async function vTesoreria() {
   const subpaginas={
     res:[['res','Situación económica'],['inf','Informe económico']],
     ops:[['mov','Todos los movimientos'],['rec','Gastos fijos']],
-    pend:[['pun','Pagos pendientes de revisar ('+pendientesTotal+')'],['gp','Justificantes de gastos'],['pen','Cuotas pendientes']],
+    pend:[['pun','Pagos pendientes de revisar ('+pendientesTotal+')'],['gp','Justificantes de gastos ('+ticketsPendientesRevision+')'],['pen','Cuotas pendientes']],
     his:[['his','Histórico y cierres de caja']],
     cfg:[['cfg','Cuotas y precios'],['cat','Categorías']]
   };
